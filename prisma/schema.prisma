@@ -1,0 +1,37 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "mongodb"
+    url      = env("DATABASE_URL")
+}
+
+model Tenant {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId
+    tenantId String   @unique
+    name      String
+    domain    String   @unique
+    apiKeys   ApiKey[]
+    clientId String   @unique
+    clientSecret String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model ApiKey {
+    id        String       @id @default(auto()) @map("_id") @db.ObjectId
+    hashedKey String 
+    salt      String
+    status    ApiKeyStatus
+    tenant    Tenant       @relation(fields: [tenantId], references: [id])
+    tenantId  String       @db.ObjectId
+    createdAt DateTime     @default(now())
+    revokedAt DateTime? 
+}
+
+enum ApiKeyStatus {
+    ACTIVE
+    INACTIVE
+    REVOKED
+}
