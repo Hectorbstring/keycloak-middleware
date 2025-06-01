@@ -1,0 +1,135 @@
+openapi: 3.0.0
+info:
+  title: Keycloak Intermediary API
+  description: API para gerenciar tenants e chaves de API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3355
+    description: Servidor local
+
+paths:
+  /:
+    get:
+      summary: Mensagem de boas-vindas
+      responses:
+        '200':
+          description: Mensagem de boas-vindas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Hello to Keycloak Intermediary API
+
+  /api/tenants:
+    post:
+      summary: Criar novo tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - domain
+              properties:
+                name:
+                  type: string
+                  example: tenantA
+                domain:
+                  type: string
+                  example: tenantA.com
+      responses:
+        '200':
+          description: Tenant criado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/tenants/{tenantId}:
+    get:
+      summary: Obter informações de um tenant
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tenant encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/tenants/{tenantId}/apikeys:
+    post:
+      summary: Gerar chave de API para um tenant
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chave de API gerada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  apiKey:
+                    type: string
+
+    delete:
+      summary: Revogar chave de API
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: x-api-key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chave revogada
+        '401':
+          description: API key inválida ou ausente
+
+  /api/tenants/{tenantId}/apikeys/verify:
+    get:
+      summary: Verificar validade da chave de API
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: x-api-key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: API key válida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isValid:
+                    type: boolean
+        '401':
+          description: API key inválida ou ausente

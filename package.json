@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsup src",
+    "prisma:generate": "npx prisma generate",
+    "db:push": "npx prisma db push",
     "start": "node dist/server.js",
     "test": "jest --verbose"
   },
