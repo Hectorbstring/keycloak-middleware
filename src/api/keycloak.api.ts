@@ -9,6 +9,7 @@ const KEYCLOAK = {
   clientId: process.env.KEYCLOAK_ADMIN_CLIENTID || "",
   username: process.env.KEYCLOAK_ADMIN_USERNAME || "",
   password: process.env.KEYCLOAK_ADMIN_PASSWORD || "",
+  clientsRealm: process.env.KEYCLOAK_CLIENTS_REALM || "verifyidx",
 };
 
 const keycloakAdmin = new KeycloakAdminClient({
@@ -34,7 +35,7 @@ async function createKeycloakClient({
     });
 
     const newClient = await keycloakAdmin.clients.create({
-      realm: "stocks",
+      realm: KEYCLOAK.clientsRealm,
       clientId: clientId,
       enabled: true,
       publicClient: true,
@@ -61,7 +62,7 @@ async function createKeycloakClient({
 
     const client = await keycloakAdmin.clients.findOne({
       id: newClient.id,
-      realm: "stocks",
+      realm: KEYCLOAK.clientsRealm,
     });
     console.log("Client details in createClient:", client);
     return client;
@@ -69,10 +70,6 @@ async function createKeycloakClient({
     console.error("Error creating Keycloak client:", error);
     throw error;
   }
-}
-
-async function createKeycloak(tenantId: string) {
-    
 }
 
 export { createKeycloakClient };

@@ -2,7 +2,7 @@ import { createKeycloakClient } from "../api/keycloak.api";
 import prisma from "../database";
 import { v4 as uuidv4 } from "uuid";
 
-async function createTenant(name: string, domain: string, realm: string) {
+async function createTenant(name: string, domain: string) {
   const clientId = `client_${uuidv4()}`;
   const tenantName = name;
   const tenantId = `tenant_${uuidv4()}`;

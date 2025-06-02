@@ -29,6 +29,6 @@ COPY --from=builder /app/websockets-api.yaml ./websockets-api.yaml
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
-EXPOSE 3333
+EXPOSE 3355
 
 CMD ["node", "dist/server.js"]

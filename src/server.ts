@@ -29,7 +29,7 @@ const start = async () => {
     async (request: FastifyRequest, reply: FastifyReply) => {
       const { name, domain } = request.body as { name: string; domain: string };
 
-      const {saveTenant} = await createTenant(name, domain, "stocks");
+      const {saveTenant} = await createTenant(name, domain);
 
       return reply.status(200).send(saveTenant);
     }
