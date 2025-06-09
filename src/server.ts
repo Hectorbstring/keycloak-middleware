@@ -7,6 +7,8 @@ import {
 
 import { generateApiKeyForTenant, revokeApiKey, verifyApiKey } from "./services/apikeys.service";
 
+
+
 const app = fastify({
   trustProxy: true,
   logger: true,
@@ -111,11 +113,16 @@ const start = async () => {
     await app.listen({
       host: "0.0.0.0",
       port: process.env.PORT ? Number(process.env.PORT) : 3355,
+      
     });
     console.log("server running");
   } catch (err) {
     process.exit(1);
   }
 };
+
+if (!process.env.PORT) {
+  console.warn("⚠️ Warning: PORT is not defined in .env, using default 3355");
+}
 
 start();
