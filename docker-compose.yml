@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: keycloak_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongo_data:/data/db
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak
+    restart: always
+    command:
+      - start-dev
+    environment:
+      KC_DB: dev-file
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: keycloak_middleware_api
+    restart: always
+    ports:
+      - "3355:3355"
+    depends_on:
+      - mongo
+      - keycloak
+    environment:
+      DATABASE_URL: mongodb://root:password@mongo:27017
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: master
+      KEYCLOAK_CLIENT_ID: admin-cli
+      KEYCLOAK_USERNAME: admin
+      KEYCLOAK_PASSWORD: admin
+      CLIENTS_REALM: myrealm
+
+volumes:
+  mongo_data:
