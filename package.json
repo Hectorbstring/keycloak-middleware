@@ -1,5 +1,5 @@
 {
-  "name": "multi-tenant-api",
+  "name": "verify-idx-middleware",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
