@@ -6,6 +6,7 @@
     "dev": "tsx src/server.ts",
     "dev:alt": "ts-node-esm src/server.ts",
     "start": "node dist/server.js",
+    "build": "tsc",	
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"
   },
