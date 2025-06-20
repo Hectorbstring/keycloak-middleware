@@ -1,6 +1,6 @@
 import '../database/index'; // No extension (preferred for TypeScript)
 import bcrypt from "bcryptjs";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@prisma/client.js";
 import jwt from "jsonwebtoken";
 import KeycloakAdminClient from "@keycloak/keycloak-admin-client";
 import prisma from '../database/index.js'; // Adjust path as needed
