@@ -1,79 +1,56 @@
-import { createKeycloakClient } from "../api/keycloak.api";
-import prisma from "../database";
+import prisma from '../database/index.js';
+import { createKeycloakRealm } from "../api/keycloak.api";
 import { v4 as uuidv4 } from "uuid";
 
-/**
- * Cria um novo tenant com dados completos.
- */
-async function createTenant(
-  shortName: string,
-  domain: string,
-  legalName: string,
-  email: string,
-  contact: string,
-  country: string,
-  taxID: string,
-  clientSecretHash: string
-) {
-  const clientId = `client_${uuidv4()}`;
-  const tenantId = `tenant_${uuidv4()}`;
+export async function createTenant(data: {
+  shortName: string;
+  legalName: string;
+  domain: string;
+  email: string;
+  contact: string;
+  country: string;
+  taxID: string;
+  clientSecretHash: string;
+  createdBy: string;
+}) {
+  const tenantId = uuidv4();
 
-  // Cria o cliente no Keycloak
-  const client = await createKeycloakClient({ tenantId, clientId });
-
-  if (!client) {
-    throw new Error("Falha ao criar o cliente no Keycloak");
-  }
-
-const saveTenant = await prisma.tenant.create({
-  data: {
-    tenantId,
-    shortName,
-    legalName,
-    domain,
-    email,              // novo campo email
-    contact,            // array de contatos (string[])
-    country,            // código país no formato "xx"
-    taxID,              // novo campo taxID
-    clientId,
-    clientSecret: clientSecretHash,  // já com hash do segredo
-    addressDetails: "",  // pode ser string vazia ou dado real
-    legalRegistrationID: "", // se tiver, pode passar aqui
-    postalCode: "",      // se usar postalCode, pode incluir também
-  },
-});
-
-
-  console.log("✅ Tenant criado com sucesso:", tenantId);
-
-  return { saveTenant };
-}
-
-/**
- * Retorna as informações do tenant, incluindo API keys (sem dados sensíveis).
- */
-async function retrieveTenant(tenantId: string) {
-  const tenant = await prisma.tenant.findUnique({
-    where: { tenantId },
-    include: {
-      apiKeys: {
-        select: {
-          hashedKey: true,
-          createdAt: true,
-          revokedAt: true,
-          status: true,
-        },
-      },
+  // Cria tenant no banco
+  const saveTenant = await prisma.tenant.create({
+    data: {
+      tenantId,
+      shortName: data.shortName,
+      legalName: data.legalName,
+      domain: data.domain,
+      email: data.email,
+      contact: data.contact,
+      country: data.country,
+      taxID: data.taxID,
+      clientSecretHash: data.clientSecretHash,
+      createdBy: data.createdBy,
     },
   });
 
-  if (!tenant) throw new Error("Tenant não encontrado");
+  // Cria realm no Keycloak
+  try {
+    await createKeycloakRealm(data.shortName, data.legalName);
+  } catch (error) {
+    // Em caso de erro, opcional: apaga o tenant criado para manter consistência
+    await prisma.tenant.delete({ where: { tenantId } });
+    throw error;
+  }
 
-  return tenant;
+  return { saveTenant, tenantId };
 }
 
 
-export {
-  createTenant,
-  retrieveTenant,
-};
+
+
+export async function retrieveTenant(tenantId: string) {
+  const t = await prisma.tenant.findUnique({
+    where: { tenantId },
+    include: { apiKeys: { select: { id: true, status: true, createdAt: true, revokedAt: true } } }
+  });
+  if (!t) throw new Error("Tenant not found");
+  return t;
+}

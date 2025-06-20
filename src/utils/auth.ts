@@ -22,7 +22,7 @@ export function verifyToken(token: string): any {
   try {
     return jwt.verify(token, JWT_SECRET);
   } catch (err) {
-    throw new Error('Token inválido ou expirado');
+    throw new Error('Invalid or Expired Token');
   }
 }
 
