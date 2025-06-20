@@ -1,5 +1,5 @@
 # Etapa 1: build
-FROM node:20-alpine as build
+FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
@@ -9,6 +9,9 @@ COPY . .
 FROM node:20-alpine
 WORKDIR /app
 COPY --from=build /app /app
-RUN npm install --omit=dev
+ENV NODE_ENV=production
+RUN npm ci --omit=dev
 EXPOSE 3355
-CMD ["npm", "run", "dev"]
+
+# Use node instead of npm run dev (safer in containers)
+CMD ["node", "dist/main.js"]
