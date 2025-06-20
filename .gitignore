@@ -1,7 +1,6 @@
-dist/
 node_modules/
-data/
+dist/
 .env
-httpcalls
-.dockerignore
-.deployment
+.env.local
+*.log
+npm-debug.log*

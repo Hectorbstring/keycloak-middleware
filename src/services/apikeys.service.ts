@@ -4,17 +4,21 @@ import {
   verifyApiKeyPBKDF2,
 } from "../utils/apiKey.utils";
 import { retrieveTenant } from "./tenant.service";
-import prisma from "../database";
+import "../database/index";
+
 
 async function generateApiKeyForTenant(
   tenantId: string,
   environment: string = "prod"
 ) {
   const tenant = await retrieveTenant(tenantId);
+  if (!tenant || typeof tenant.clientSecretHash !== "string") {
+  throw new Error("Invalid Tenant.");
+}
 
   const apikey = generateApiKey({
     environment,
-    clientSecret: tenant.clientSecret,
+    clientSecret: tenant.clientSecretHash,
     byteLength: 48,
   });
 
@@ -25,6 +29,7 @@ async function generateApiKeyForTenant(
   // Save the API key to the database
   await prisma.apiKey.create({
     data: {
+      key: apikey,
       tenantId: retrieved.id,
       hashedKey: hashedKey.hash,
       salt: hashedKey.salt,
@@ -34,6 +39,7 @@ async function generateApiKeyForTenant(
 
   return { apikey };
 }
+
 
 async function revokeApiKey(
   tenantId: string,
@@ -51,7 +57,7 @@ async function revokeApiKey(
   if (apiKeys.length === 0) {
     return false; // No active API keys found for this tenant
   }
-
+  console.log("cheguei");
   for (const apiKeyRecord of apiKeys) {
     const isValid = verifyApiKeyPBKDF2(
       apiKey,
@@ -74,6 +80,49 @@ async function revokeApiKey(
   }
 
   return false; // No match found
+}
+export async function listApiKeys(tenantId: string) {
+  const tenant = await retrieveTenant(tenantId);
+
+  const apiKeys = await prisma.apiKey.findMany({
+    where: {
+      tenantId: tenant.id,
+    },
+    select: {
+      id: true,
+      status: true,
+      createdAt: true,
+      revokedAt: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return apiKeys;
+}
+
+export async function checkApiKey(tenantId: string, apiKey: string) {
+  const tenant = await retrieveTenant(tenantId);
+
+  const apiKeyDetails = await prisma.apiKey.findFirst({
+    where: {
+      tenantId: tenant.id,
+      key: apiKey,
+    },
+    select: {
+      key: true,
+      id: true,
+      status: true,
+      createdAt: true,
+      revokedAt: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return apiKeyDetails; // retorna um objeto ou null se não encontrar
 }
 
 async function verifyApiKey(
