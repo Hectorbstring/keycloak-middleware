@@ -1,18 +1,13 @@
 import { FastifyInstance } from "fastify";
 import { createUserWithToken } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
-import { verifyToken } from "../utils/auth";
-
-
-
-
-
+import { verifyToken } from "../utils/auth.js";
+import {normalizeUserData} from "../utils/auth.js"
 
 export default async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", async (req, reply) => {
-    const { email, password, role, tenantId, clientID } = req.body;
-    console.log(clientID);
-    const res = await createUserWithToken(email, password, role, tenantId, clientID);
+    const { fullname, sex, email, password, role } = normalizeUserData(req.body);
+    const res = await createUserWithToken(fullname, sex, email, password, role);
     reply.code(201).send(res);
   });
 
@@ -26,5 +21,3 @@ export default async function authRoutes(app: FastifyInstance) {
   }
 });
 }
-
-

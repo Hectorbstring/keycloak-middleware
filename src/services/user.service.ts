@@ -13,7 +13,7 @@ const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME!;
 const KEYCLOAK_ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD!;
 const KEYCLOAK_ADMIN_CLIENTID = process.env.KEYCLOAK_ADMIN_CLIENTID!;
 
-export async function createUserWithToken(email: string, password: string, role: UserRole, tenantId: string, clientID: string) {
+export async function createUserWithToken(fullname: string, sex: string, email: string, password: string, role: UserRole) {
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) throw new Error("User already exists");
 
@@ -21,7 +21,7 @@ export async function createUserWithToken(email: string, password: string, role:
 
   // Cria localmente
   const user = await prisma.user.create({
-    data: { email, password: hash, isVerified: false, role, tenantId, clientID },
+    data: { fullname, sex, email, password: hash, isVerified: false, role },
   });
 
   // 🔐 Integração com Keycloak
@@ -51,21 +51,19 @@ export async function createUserWithToken(email: string, password: string, role:
       },
     ],
     attributes: {
-      tenantId: tenantId ? [tenantId] : [],
       role: [role],
     },
   });
 
   // Gera token local
   const token = jwt.sign(
-    { sub: user.id, email: user.email, role: user.role, tenantId: user.tenantID},
+    { sub: user.id, email: user.email, role: user.role},
     JWT_SECRET,
     { expiresIn: "1h" }
   );
 
   return { user, token };
 }
-
 
 export async function loginUser(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email } });
@@ -78,8 +76,8 @@ export async function loginUser(email: string, password: string) {
   const params = new URLSearchParams();
   params.append('client_id', 'your-client-id'); // ajuste para seu clientId no Keycloak
   params.append('grant_type', 'password');
-  params.append('username', email);
-  params.append('password', password);
+  params.append('username', "admin");
+  params.append('password', "admin");
 
   const res = await fetch(`${KEYCLOAK_URI}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`, {
     method: 'POST',
@@ -99,8 +97,6 @@ export async function loginUser(email: string, password: string) {
       sub: user.id,
       email: user.email,
       role: user.role,
-      tenantId: user.tenantId,
-      clientID: user.clientID,
     },
     JWT_SECRET,
     { expiresIn: "1h" }
