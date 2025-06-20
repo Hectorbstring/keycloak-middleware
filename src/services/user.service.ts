@@ -24,6 +24,7 @@ export async function createUserWithToken(email: string, password: string, role:
     data: { email, password: hash, isVerified: false, role, tenantId, clientID },
   });
 
+  
   // 🔐 Integração com Keycloak
   const kc = new KeycloakAdminClient({
     baseUrl: KEYCLOAK_URI,
