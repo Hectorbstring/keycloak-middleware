@@ -5,10 +5,11 @@ import { authorizeAdmin } from "../middleware/authorizeAdmin.middleware.js";
 import { emailRegex, phoneRegex, domainRegex, validateCountry } from "../utils/validators.js";
 import { genClientSecret } from "../utils/secret";
 import { generateApiKeyForTenant, listApiKeys, revokeApiKey, checkApiKey } from "../services/apikeys.service";
+import { normalizeUserData } from "../utils/auth.js";
 
 export default async function tenantRoutes(app: FastifyInstance) {
   app.post("/tenants", { preHandler: [authMiddleware, authorizeAdmin] }, async (req, reply) => {
-  const { shortName, legalName, domain, email, contact, country, taxID } = req.body;
+  const { shortName, legalName, domain, email, contact, country, taxID } = normalizeUserData(req.body);
 
   // Validações
   if (!emailRegex.test(email)) return reply.code(400).send({ error: "Invalid email" });

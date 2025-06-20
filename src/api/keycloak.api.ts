@@ -25,7 +25,7 @@ async function getKeycloakAdmin() {
 export async function createKeycloakRealm(realmName: string, displayName?: string) {
   const kc = await getKeycloakAdmin();
 
-  // Verifica se realm já existe
+  // Verifica se realm já existe kkk
   const existingRealms = await kc.realms.find();
   if (existingRealms.some((r: any) => r.realm === realmName)) {
     throw new Error(`Realm "${realmName}" já existe.`);
