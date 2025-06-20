@@ -1,17 +1,15 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
+    "module": "ESNext",
     "moduleResolution": "NodeNext",
-    "outDir": "./dist",
     "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
+    "target": "ES2022",
     "strict": true,
-    "skipLibCheck": true
+    "outDir": "./dist"
   },
   "ts-node": {
     "esm": true,
     "experimentalSpecifierResolution": "node"
-  },
-  "include": ["src"]
+  }
 }
+
