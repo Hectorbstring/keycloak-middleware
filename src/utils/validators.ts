@@ -1,35 +1,10 @@
-// src/utils/validators.ts
+const paisesValidos = { MZ: "Mozambique", BR:"Brasil", PT:"Portugal" /* + */ };
 
-export function validateEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+export const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const phoneRegex = /^\+?[0-9]{7,15}$/;
+export const domainRegex = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+export const countryRegex = /^[A-Z]{2}$/;
 
-export function validatePhone(phone: string): boolean {
-  return /^\+?[0-9]{7,15}$/.test(phone);
-}
-
-export function validateDomain(domain: string): boolean {
-  return /^[a-zA-Z0-9.-]+\.(com|org|net|edu|gov|co|mz)$/.test(domain);
-}
-
-export function validateTaxId(taxID: string): boolean {
-  return /^[0-9]{6,15}$/.test(taxID);
-}
-const paisesValidos: Record<string, string> = {
-  MZ: "Moçambique",
-  BR: "Brasil",
-  PT: "Portugal",
-  AO: "Angola",
-  ST: "São Tomé e Príncipe",
-  CV: "Cabo Verde",
-  GW: "Guiné-Bissau",
-  TL: "Timor-Leste",
-  // adiciona mais conforme necessário
-};
-export function validateCountryCode(code: string): boolean {
-  return /^[A-Z]{2}$/.test(code) && code in paisesValidos;
-}
-
-export function getCountryName(code: string): string | undefined {
-  return paisesValidos[code];
+export function validateCountry(code: string) {
+  return countryRegex.test(code.toUpperCase()) && code.toUpperCase() in paisesValidos;
 }

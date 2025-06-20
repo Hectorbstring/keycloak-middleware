@@ -1,21 +1,23 @@
-// src/routes/auth.routes.ts
 import { FastifyInstance } from "fastify";
-import { createUserWithToken } from "../services/user.service";
+import { createUserWithToken } from "../services/user.service.js";
+import {loginUser} from "../services/user.service.js";
+import { verifyToken } from "../utils/auth.js";
+import {normalizeUserData} from "../utils/auth.js"
 
 export default async function authRoutes(app: FastifyInstance) {
-  app.post("/auth/register", async (request, reply) => {
-    const { email, password, role, tenantId } = request.body as {
-      email: string;
-      password: string;
-      role: "ADMIN" | "MANAGER" | "TECH";
-      tenantId?: string;
-    };
-
-    try {
-      const { user, token } = await createUserWithToken(email, password, role, tenantId);
-      return reply.status(201).send({ user, token });
-    } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
-    }
+  app.post("/auth/register", async (req, reply) => {
+    const { fullname, sex, email, password, role } = normalizeUserData(req.body);
+    const res = await createUserWithToken(fullname, sex, email, password, role);
+    reply.code(201).send(res);
   });
+
+  app.post("/auth/login", async (req, reply) => {
+  const { email, password } = req.body;
+  try {
+    const res = await loginUser(email, password);
+    reply.send(res);
+  } catch (err) {
+    reply.code(401).send({ error: "Unauthorized", message: err.message });
+  }
+});
 }

@@ -1,5 +1,15 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import camelcaseKeys from "camelcase-keys";
+
+/**
+ * Normaliza as chaves do corpo da requisição para camelCase.
+ * Ex: FullName → fullname, PassWord → password
+ */
+export function normalizeUserData(data: Record<string, any>) {
+  return camelcaseKeys(data, { deep: true });
+}
+
 // src/utils/auth.ts
 
 export function validateServiceToken(token: string): boolean {
@@ -22,7 +32,7 @@ export function verifyToken(token: string): any {
   try {
     return jwt.verify(token, JWT_SECRET);
   } catch (err) {
-    throw new Error('Token inválido ou expirado');
+    throw new Error('Invalid or Expired Token');
   }
 }
 

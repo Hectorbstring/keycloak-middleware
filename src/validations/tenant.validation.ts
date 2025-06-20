@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createTenantSchema = z.object({
-  shortName: z.string().min(2, "Nome curto muito curto"),
-  legalName: z.string().min(2, "Nome legal inválido"),
-  domain: z.string().min(2, "Domínio inválido"),
+  shortName: z.string().min(2, "Name too short"),
+  legalName: z.string().min(2, "Legal name invalid!"),
+  domain: z.string().min(2, "Invalid Domain"),
 });

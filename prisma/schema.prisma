@@ -6,6 +6,7 @@ datasource db {
   provider = "mongodb"
   url      = "mongodb://localhost:27017/dbname?replicaSet=rs0"
 }
+
 model Tenant {
   id                   String     @id @default(auto()) @map("_id") @db.ObjectId
   tenantId             String     @unique
@@ -14,10 +15,7 @@ model Tenant {
   domain               String     @unique
   country              String?    // código do país no formato "xx"
   apiKeys              ApiKey[]
-  users                User[]     @relation("TenantUsers")
-  accountManager       User?      @relation("AccountManagerRelation", fields: [accountManagerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   accountManagerId     String?    @db.ObjectId
-  technicalManager     User?      @relation("TechnicalManagerRelation", fields: [technicalManagerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   technicalManagerId   String?    @db.ObjectId
   addressDetails       String?
   legalRegistrationID  String?    @unique
@@ -25,27 +23,26 @@ model Tenant {
   contact              String?                            // vários contatos
   email                String?
   clientId             String?     @unique
-  clientSecret         String?
+  clientSecretHash         String
   taxID                String?     @unique                // novo campo taxID (opcional e único)
+  createdBy        String 
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
 }
 
 model User {
   id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  fullname           String
+  sex                String
   email              String    @unique
   isVerified         Boolean
   role               UserRole
   password           String   // << ADICIONAR ESTE CAMPO
-  managedTenants     Tenant[] @relation("AccountManagerRelation")
-  techManagedTenants Tenant[] @relation("TechnicalManagerRelation")
-  tenant             Tenant?  @relation("TenantUsers", fields: [tenantId], references: [id])
-  tenantId           String?  @db.ObjectId
 }
-
 
 model ApiKey {
   id         String       @id @default(auto()) @map("_id") @db.ObjectId
+  key        String
   hashedKey  String 
   salt       String?
   status     ApiKeyStatus
