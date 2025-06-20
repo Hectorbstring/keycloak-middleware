@@ -16,6 +16,7 @@ services:
     depends_on:
       - mongo
       - keycloak
+      - mongo-init
 
   mongo:
     image: mongo
@@ -24,6 +25,14 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+
+  mongo-init:
+    image: mongo
+    depends_on:
+      - mongo
+    volumes:
+      - ./replica-init.sh:/docker-entrypoint-initdb.d/replica-init.sh:ro
+    entrypoint: ["sh", "/docker-entrypoint-initdb.d/replica-init.sh"]
 
   keycloak:
     image: quay.io/keycloak/keycloak:latest
