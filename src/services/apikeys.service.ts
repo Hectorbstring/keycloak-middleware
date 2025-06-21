@@ -2,10 +2,10 @@ import {
   generateApiKey,
   hashApiKeyPBKDF2,
   verifyApiKeyPBKDF2,
-} from "../utils/apiKey.utils";
-import { retrieveTenant } from "./tenant.service";
+} from "../utils/apiKey.utils.js";
+import { retrieveTenant } from "./tenant.service.js";
 import "../database/index";
-
+import prisma from '../database/index.js';
 
 async function generateApiKeyForTenant(
   tenantId: string,

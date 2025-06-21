@@ -49,11 +49,13 @@ export async function createKeycloakClient({
   clientId,
   clientSecret,
   name,
+  tenantId,
 }: {
   realm: string;
   clientId: string;
   clientSecret?: string;
   name?: string;
+  tenantId: string;
 }) {
   const kc = await getKeycloakAdmin();
 
@@ -78,6 +80,7 @@ export async function createKeycloakClient({
         protocol: "openid-connect",
         protocolMapper: "oidc-usermodel-attribute-mapper",
         config: {
+          "tenantId": tenantId,
           "user.attribute": "tenantId",
           "claim.name": "tenantId",
           "jsonType.label": "String",

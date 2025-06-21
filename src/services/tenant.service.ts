@@ -14,7 +14,7 @@ export async function createTenant(data: {
   createdBy: string;
 }) {
   const tenantId = uuidv4();
-  const clientId = `tenant-${tenantId}`; // nome único para client no Keycloak
+  const clientId = uuidv4(); // nome único para client no Keycloak
   const clientSecret = data.clientSecretHash;
 
   try {
@@ -24,6 +24,7 @@ export async function createTenant(data: {
       clientId,
       clientSecret,
       name: data.legalName,
+      tenantId,
     });
 
     // Cria tenant no banco
