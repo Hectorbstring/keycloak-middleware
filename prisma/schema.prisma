@@ -22,7 +22,7 @@ model Tenant {
   postalCode           String?
   contact              String?                            // vários contatos
   email                String?
-  clientId             String?     @unique
+  clientId             String     @unique
   clientSecretHash         String
   taxID                String?     @unique                // novo campo taxID (opcional e único)
   createdBy        String 

@@ -1,5 +1,5 @@
 import prisma from '../database/index.js';
-import { createKeycloakRealm } from "../api/keycloak.api";
+import { createKeycloakClient } from "../api/keycloak.api.js";
 import { v4 as uuidv4 } from "uuid";
 
 export async function createTenant(data: {
@@ -14,34 +14,41 @@ export async function createTenant(data: {
   createdBy: string;
 }) {
   const tenantId = uuidv4();
+  const clientId = `tenant-${tenantId}`; // nome único para client no Keycloak
+  const clientSecret = data.clientSecretHash;
 
-  // Cria tenant no banco
-  const saveTenant = await prisma.tenant.create({
-    data: {
-      tenantId,
-      shortName: data.shortName,
-      legalName: data.legalName,
-      domain: data.domain,
-      email: data.email,
-      contact: data.contact,
-      country: data.country,
-      taxID: data.taxID,
-      clientSecretHash: data.clientSecretHash,
-      createdBy: data.createdBy,
-    },
-  });
-
-  // Cria realm no Keycloak
   try {
-    await createKeycloakRealm(data.shortName, data.legalName);
-  } catch (error) {
-    // Em caso de erro, opcional: apaga o tenant criado para manter consistência
-    await prisma.tenant.delete({ where: { tenantId } });
-    throw error;
-  }
+    // Cria client no Keycloak
+    const client = await createKeycloakClient({
+      realm: process.env.KEYCLOAK_MASTER_REALM!, // todos os tenants no mesmo realm
+      clientId,
+      clientSecret,
+      name: data.legalName,
+    });
 
-  return { saveTenant, tenantId };
+    // Cria tenant no banco
+    const saveTenant = await prisma.tenant.create({
+      data: {
+        tenantId,
+        shortName: data.shortName,
+        legalName: data.legalName,
+        domain: data.domain,
+        email: data.email,
+        contact: data.contact,
+        country: data.country,
+        taxID: data.taxID,
+        clientSecretHash: data.clientSecretHash,
+        createdBy: data.createdBy,
+        clientId: client.clientId!, // grava clientId retornado do Keycloak
+      },
+    });
+
+    return { saveTenant, tenantId, clientId };
+  } catch (error) {
+    throw new Error(`Erro ao criar tenant/client: ${error}`);
+  }
 }
+
 
 
 
