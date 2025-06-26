@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:20-alpine
 
 # Install required system dependencies for Prisma
 RUN apk add --no-cache openssl
