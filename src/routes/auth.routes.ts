@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { createUserWithToken } from "../services/user.service.js";
+import { createTenantUserWithToken } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
 import { verifyToken } from "../utils/auth.js";
 import {normalizeUserData} from "../utils/auth.js"
@@ -12,6 +13,22 @@ export default async function authRoutes(app: FastifyInstance) {
   });
 
   app.post("/auth/login", async (req, reply) => {
+  const { email, password } = req.body;
+  try {
+    const res = await loginUser(email, password);
+    reply.send(res);
+  } catch (err) {
+    reply.code(401).send({ error: "Unauthorized", message: err.message });
+  }
+});
+
+  app.post("/tenant/auth/register", async (req, reply) => {
+    const { fullname, sex, email, password, role, tenantId } = normalizeUserData(req.body);
+    const res = await createTenantUserWithToken(fullname, sex, email, password, role, tenantId);
+    reply.code(201).send(res);
+  });
+
+  app.post("/tenant/auth/login", async (req, reply) => {
   const { email, password } = req.body;
   try {
     const res = await loginUser(email, password);

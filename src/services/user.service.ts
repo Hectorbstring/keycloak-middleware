@@ -1,6 +1,7 @@
 import '../database/index'; // No extension (preferred for TypeScript)
 import bcrypt from "bcryptjs";
-import { UserRole } from "@prisma/client.js";
+import { UserRole } from "@prisma/client";
+import { TenantUserRole } from '@prisma/client';
 import jwt from "jsonwebtoken";
 import KeycloakAdminClient from "@keycloak/keycloak-admin-client";
 import prisma from '../database/index.js'; // Adjust path as needed
@@ -105,3 +106,106 @@ export async function loginUser(email: string, password: string) {
 
   return { user, localToken: token, keycloakTokens: kcTokens };
 }
+
+export async function createTenantUserWithToken(
+  fullname: string,
+  sex: string,
+  email: string,
+  password: string,
+  role: TenantUserRole,
+  tenantId: string
+) {
+  const exists = await prisma.tenantUser.findUnique({ where: { email } });
+  if (exists) throw new Error("TenantUser already exists");
+
+  const hash = await bcrypt.hash(password, 10);
+  console.log("tenantUser criado");
+  // Cria localmente
+  const tenantUser = await prisma.tenantUser.create({
+    data: { fullname, sex, email, password: hash, isVerified: false, role, tenantId },
+  });
+
+  // 🔐 Integração com Keycloak
+  const kc = new KeycloakAdminClient({
+    baseUrl: KEYCLOAK_URI,
+    realmName: "master",
+  });
+
+  await kc.auth({
+    username: KEYCLOAK_ADMIN_USERNAME,
+    password: KEYCLOAK_ADMIN_PASSWORD,
+    grantType: "password",
+    clientId: KEYCLOAK_ADMIN_CLIENTID,
+  });
+
+  // Cria usuário no Keycloak
+  await kc.users.create({
+    realm: KEYCLOAK_REALM,
+    email,
+    username: email,
+    enabled: true,
+    credentials: [
+      {
+        type: "password",
+        value: password,
+        temporary: false,
+      },
+    ],
+    attributes: {
+      role: [role],
+      tenantId: [tenantId],
+    },
+  });
+
+  // Gera token local
+  const token = jwt.sign(
+    { sub: tenantUser.id, email: tenantUser.email, role: tenantUser.role, tenantId },
+    JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  return { tenantUser, token };
+}
+
+export async function loginTenantUser(email: string, password: string) {
+  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
+  if (!tenantUser) throw new Error("Invalid credentials");
+
+  const isPasswordValid = await bcrypt.compare(password, tenantUser.password);
+  if (!isPasswordValid) throw new Error("Invalid credentials");
+
+  // Login no Keycloak via Password Grant
+  const params = new URLSearchParams();
+  params.append('client_id', 'your-client-id'); // ajuste conforme necessário
+  params.append('grant_type', 'password');
+  params.append('username', email);
+  params.append('password', password);
+
+  const res = await fetch(`${KEYCLOAK_URI}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  });
+
+  if (!res.ok) {
+    throw new Error("Invalid credentials in Keycloak");
+  }
+
+  const kcTokens = await res.json();
+
+  // Token local
+  const token = jwt.sign(
+    {
+      sub: tenantUser.id,
+      email: tenantUser.email,
+      role: tenantUser.role,
+      tenantId: tenantUser.tenantId,
+    },
+    JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  return { tenantUser, localToken: token, keycloakTokens: kcTokens };
+}
+
+

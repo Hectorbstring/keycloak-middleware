@@ -15,6 +15,7 @@ model Tenant {
   domain               String     @unique
   country              String?    // código do país no formato "xx"
   apiKeys              ApiKey[]
+  users                TenantUser[]
   accountManagerId     String?    @db.ObjectId
   technicalManagerId   String?    @db.ObjectId
   addressDetails       String?
@@ -28,6 +29,18 @@ model Tenant {
   createdBy        String 
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
+}
+
+model TenantUser{
+    id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  fullname           String
+  sex                String
+  email              String    @unique
+  isVerified         Boolean
+  role               TenantUserRole
+  password           String   // << ADICIONAR ESTE CAMPO
+  tenant              Tenant?       @relation(fields: [tenantId], references: [id])
+  tenantId            String       @db.ObjectId
 }
 
 model User {
@@ -47,7 +60,7 @@ model ApiKey {
   salt       String?
   status     ApiKeyStatus
   tenant     Tenant?       @relation(fields: [tenantId], references: [id])
-  tenantId   String?       @db.ObjectId
+  tenantId   String       @db.ObjectId
   createdAt  DateTime     @default(now())
   revokedAt  DateTime? 
 }
@@ -63,4 +76,9 @@ enum UserRole {
   APPROVER
   DEVELOPER
   VIEWER
+}
+
+enum TenantUserRole {
+  ADMIN
+  DEVELOPER
 }
