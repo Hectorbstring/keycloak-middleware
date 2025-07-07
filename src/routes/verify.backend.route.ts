@@ -17,13 +17,9 @@ function getKey(header: any, callback: any) {
 
 export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
-    verify(request, reply);
-    
-  });
-}
+    // verify(request, reply);
 
-export async function verify(request: FastifyRequest, reply: FastifyReply){
-  const authHeader = request.headers["authorization"];
+    const authHeader = request.headers["authorization"];
     const apiKey = request.headers["apikey"];
     const tenantIdentifier = request.headers["tenantid"];
 
@@ -112,4 +108,10 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
 
     // Nenhuma das duas opções presentes (não deveria acontecer, já validado antes)
     return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
+    
+  });
+}
+
+export async function verify(request: FastifyRequest, reply: FastifyReply){
+  
 }
