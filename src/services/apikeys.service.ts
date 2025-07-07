@@ -107,7 +107,7 @@ export async function checkApiKey(tenantId: string, apiKey: string) {
 
   const apiKeyDetails = await prisma.apiKey.findFirst({
     where: {
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       key: apiKey,
     },
     select: {
@@ -121,7 +121,6 @@ export async function checkApiKey(tenantId: string, apiKey: string) {
       createdAt: "desc",
     },
   });
-
   return apiKeyDetails; // retorna um objeto ou null se não encontrar
 }
 
@@ -148,8 +147,6 @@ async function verifyApiKey(
       return true;
     }
   }
-
   return false;
 }
-
 export { generateApiKeyForTenant, revokeApiKey, verifyApiKey };

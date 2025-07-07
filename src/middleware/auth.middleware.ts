@@ -23,7 +23,7 @@ export async function authMiddleware(req: FastifyRequest, reply: FastifyReply) {
     });
 
     (req as any).user = payload; // aqui você tem claims como tenantId, email, role etc
-     verify(req, reply);
+    //  verify(req, reply);
   } catch (err) {
     return reply.code(401).send({ error: "Invalid token", details: err.message });
   }

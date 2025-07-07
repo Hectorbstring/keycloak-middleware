@@ -43,7 +43,7 @@ export default async function tenantRoutes(app: FastifyInstance) {
 });
 
 
-  app.get("/tenants/:tenantId", { preHandler: authDevMiddleware }, async (req, reply) => {
+  app.get("/tenants/:tenantId", { preHandler: authMiddleware }, async (req, reply) => {
     const t = await retrieveTenant((req.params as any).tenantId);
     reply.send(t);
   });

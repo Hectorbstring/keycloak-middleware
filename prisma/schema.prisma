@@ -40,7 +40,7 @@ model TenantUser{
   role               TenantUserRole
   password           String   // << ADICIONAR ESTE CAMPO
   tenant              Tenant?       @relation(fields: [tenantId], references: [id])
-  tenantId            String       @db.ObjectId
+  tenantId            String       
 }
 
 model User {
@@ -60,7 +60,7 @@ model ApiKey {
   salt       String?
   status     ApiKeyStatus
   tenant     Tenant?       @relation(fields: [tenantId], references: [id])
-  tenantId   String       @db.ObjectId
+  tenantId   String       
   createdAt  DateTime     @default(now())
   revokedAt  DateTime? 
 }

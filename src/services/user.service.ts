@@ -117,9 +117,10 @@ export async function createTenantUserWithToken(
 ) {
   const exists = await prisma.tenantUser.findUnique({ where: { email } });
   if (exists) throw new Error("TenantUser already exists");
-
+  const existsTenant = await prisma.tenant.findUnique({ where: { tenantId } });
+  if(!existsTenant) throw new Error("Tenant nao existe");
   const hash = await bcrypt.hash(password, 10);
-  console.log("tenantUser criado");
+  // console.log("tenantUser criado");
   // Cria localmente
   const tenantUser = await prisma.tenantUser.create({
     data: { fullname, sex, email, password: hash, isVerified: false, role, tenantId },

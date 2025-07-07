@@ -9,7 +9,7 @@ export async function authorizeTenantAdmin(req: FastifyRequest, reply: FastifyRe
    new URL("https://auth.verify-idx.com/realms/verifyidx/protocol/openid-connect/certs")
  );
    const h = req.headers.authorization;
-   if (!h?.startsWith("Bearer ")) return reply.code(401).send({ error: "Missing token" });
+   if (!h?.startsWith("Bearer ")) throw new Error("Missin Token");  
    
    const token = h.slice(7);
    
@@ -22,7 +22,7 @@ export async function authorizeTenantAdmin(req: FastifyRequest, reply: FastifyRe
      (req as any).user = payload; // aqui você tem claims como tenantId, email, role etc
     
    } catch (err) {
-     return reply.code(401).send({ error: "Invalid token", details: err.message });
+     throw new Error("Token Invalid"); 
    }
   } 
 

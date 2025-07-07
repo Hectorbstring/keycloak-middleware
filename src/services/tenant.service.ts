@@ -44,7 +44,7 @@ export async function createTenant(data: {
       },
     });
 
-    return { saveTenant, tenantId, clientId };
+    return { saveTenant};
   } catch (error) {
     throw new Error(`Erro ao criar tenant/client: ${error}`);
   }
