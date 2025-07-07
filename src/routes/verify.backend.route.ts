@@ -1,4 +1,4 @@
-import { FastifyInstance } from "fastify";
+import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import jwt from "jsonwebtoken";
 import jwksClient from "jwks-rsa";
 import prisma from "../database/index.js";
@@ -17,7 +17,13 @@ function getKey(header: any, callback: any) {
 
 export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
-    const authHeader = request.headers["authorization"];
+    verify(request, reply);
+    
+  });
+}
+
+export async function verify(request: FastifyRequest, reply: FastifyReply){
+  const authHeader = request.headers["authorization"];
     const apiKey = request.headers["apikey"];
     const tenantIdentifier = request.headers["tenantid"];
 
@@ -77,8 +83,6 @@ export async function verifyRoutes(fastify: FastifyInstance) {
     }
 
 
-
-
     // Caso 2: API Key + tenantId
     if (apiKey && tenantIdentifier) {
       try {
@@ -108,5 +112,4 @@ export async function verifyRoutes(fastify: FastifyInstance) {
 
     // Nenhuma das duas opções presentes (não deveria acontecer, já validado antes)
     return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
-  });
 }

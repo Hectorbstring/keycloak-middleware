@@ -3,9 +3,11 @@ import cors from "@fastify/cors";
 import tenantRoutes from "./routes/tenant.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import { verifyRoutes } from "./routes/verify.backend.route.js";
+import logger from './utils/logger.js';
+import { registerErrorHandler } from "./utils/error_handler.js";
 
 const app = fastify({ 
-  logger: true,
+  logger,
   ignoreTrailingSlash: true
 });
 

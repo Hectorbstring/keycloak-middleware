@@ -4,6 +4,10 @@ import { createTenantUserWithToken } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
 import { verifyToken } from "../utils/auth.js";
 import {normalizeUserData} from "../utils/auth.js"
+import { authMiddleware } from "../middleware/auth.middleware.js";
+import { authorizeAdmin } from "../middleware/authorizeAdmin.middleware.js";
+import { authorizeTenantAdmin } from "../middleware/authorizeAdmin.js";
+import { authorizeAdminOrTenantAdmin } from "../middleware/auth.middleware.js";
 
 export default async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", async (req, reply) => {
@@ -22,11 +26,13 @@ export default async function authRoutes(app: FastifyInstance) {
   }
 });
 
-  app.post("/tenant/auth/register", async (req, reply) => {
-    const { fullname, sex, email, password, role, tenantId } = normalizeUserData(req.body);
+  app.post("/tenant/auth/register", {
+  preHandler: authorizeAdminOrTenantAdmin
+}, async (req, reply) => {
+      const { fullname, sex, email, password, role, tenantId } = normalizeUserData(req.body);
     const res = await createTenantUserWithToken(fullname, sex, email, password, role, tenantId);
     reply.code(201).send(res);
-  });
+});
 
   app.post("/tenant/auth/login", async (req, reply) => {
   const { email, password } = req.body;

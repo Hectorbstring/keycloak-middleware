@@ -9,7 +9,7 @@ import prisma from '../database/index.js';
 
 async function generateApiKeyForTenant(
   tenantId: string,
-  environment: string = "prod"
+  environment: string
 ) {
   const tenant = await retrieveTenant(tenantId);
   if (!tenant || typeof tenant.clientSecretHash !== "string") {

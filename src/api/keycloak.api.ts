@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import logger from "../utils/logger.js"; // certifique-se que o caminho está correto
+
 let kc: any;
 
 async function getKeycloakAdmin() {
@@ -10,14 +12,17 @@ async function getKeycloakAdmin() {
       baseUrl: process.env.KEYCLOAK_URI,
       realmName: process.env.KEYCLOAK_MASTER_REALM,
     });
+    logger.info("Instanciado novo KeycloakAdminClient");
   }
 
+  logger.info("Autenticando como admin no Keycloak...");
   await kc.auth({
     username: process.env.KEYCLOAK_ADMIN_USERNAME!,
     password: process.env.KEYCLOAK_ADMIN_PASSWORD!,
     grantType: "password",
     clientId: process.env.KEYCLOAK_ADMIN_CLIENTID!,
   });
+  logger.info("Autenticação com Keycloak bem-sucedida");
 
   return kc;
 }
@@ -25,13 +30,14 @@ async function getKeycloakAdmin() {
 export async function createKeycloakRealm(realmName: string, displayName?: string) {
   const kc = await getKeycloakAdmin();
 
-  // Verifica se realm já existe kkk
+  logger.info({ realm: realmName }, "Verificando se realm já existe...");
   const existingRealms = await kc.realms.find();
   if (existingRealms.some((r: any) => r.realm === realmName)) {
+    logger.warn({ realm: realmName }, "Realm já existe. Abortando criação.");
     throw new Error(`Realm "${realmName}" já existe.`);
   }
 
-  // Cria realm
+  logger.info({ realm: realmName }, "Criando novo realm...");
   await kc.realms.create({
     realm: realmName,
     enabled: true,
@@ -41,6 +47,7 @@ export async function createKeycloakRealm(realmName: string, displayName?: strin
     loginWithEmailAllowed: true,
   });
 
+  logger.info({ realm: realmName }, "Realm criado com sucesso");
   return { realm: realmName };
 }
 
@@ -59,13 +66,14 @@ export async function createKeycloakClient({
 }) {
   const kc = await getKeycloakAdmin();
 
-  // Verifica se client já existe
+  logger.info({ realm, clientId }, "Verificando se client já existe...");
   const existing = await kc.clients.find({ realm, clientId });
   if (existing.length > 0) {
+    logger.warn({ clientId }, "Client já existe. Retornando existente.");
     return existing[0];
   }
 
-  // Cria client
+  logger.info({ clientId, realm }, "Criando novo client no Keycloak...");
   const newClient = await kc.clients.create({
     realm,
     clientId,
@@ -91,6 +99,7 @@ export async function createKeycloakClient({
     ],
   });
 
+  logger.info({ clientId, realm }, "Client criado com sucesso");
   return kc.clients.findOne({
     id: newClient.id!,
     realm,
