@@ -6,6 +6,9 @@ import {
 import { retrieveTenant } from "./tenant.service.js";
 import "../database/index";
 import prisma from '../database/index.js';
+import dotenv from 'dotenv';
+dotenv.config();
+
 
 async function generateApiKeyForTenant(
   tenantId: string,

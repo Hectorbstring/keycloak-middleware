@@ -1,6 +1,9 @@
 import prisma from '../database/index.js';
 import { createKeycloakClient } from "../api/keycloak.api.js";
 import { v4 as uuidv4 } from "uuid";
+import dotenv from 'dotenv';
+dotenv.config();
+
 
 export async function createTenant(data: {
   shortName: string;
