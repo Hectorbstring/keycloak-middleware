@@ -7,7 +7,7 @@ import KeycloakAdminClient from "@keycloak/keycloak-admin-client";
 import prisma from '../database/index.js'; // Adjust path as needed
 import fetch from 'node-fetch';
 
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+const JWT_SECRET = process.env.JWT_SECRET ;
 const KEYCLOAK_URI = process.env.KEYCLOAK_URI!;
 const KEYCLOAK_REALM = process.env.KEYCLOAK_CLIENTS_REALM!;
 const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME!;
