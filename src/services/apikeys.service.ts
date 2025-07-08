@@ -10,6 +10,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 
+
 async function generateApiKeyForTenant(
   tenantId: string,
   environment: string
@@ -106,23 +107,13 @@ export async function listApiKeys(tenantId: string) {
 }
 
 export async function checkApiKey(tenantId: string, apiKey: string) {
-  const tenant = await retrieveTenant(tenantId);
+  // const tenant = await retrieveTenant(tenantId);
 
   const apiKeyDetails = await prisma.apiKey.findFirst({
     where: {
-      tenantId: tenant.tenantId,
+      tenantId: tenantId,
       key: apiKey,
-    },
-    select: {
-      key: true,
-      id: true,
-      status: true,
-      createdAt: true,
-      revokedAt: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
+    }
   });
   return apiKeyDetails; // retorna um objeto ou null se não encontrar
 }
@@ -131,11 +122,11 @@ async function verifyApiKey(
   tenantId: string,
   apiKey: string
 ): Promise<boolean> {
-  const tenant = await retrieveTenant(tenantId);
+  // const tenant = await retrieveTenant(tenantId);
 
   const apiKeys = await prisma.apiKey.findMany({
     where: {
-      tenantId: tenant.id,
+      tenantId: tenantId,
       status: "ACTIVE",
     },
   });

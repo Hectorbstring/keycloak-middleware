@@ -65,11 +65,17 @@ export default async function tenantRoutes(app: FastifyInstance) {
   });
 
   // Checkar API key
-    app.get("/tenants/:tenantId/apikeys/:key/check", { preHandler: [authMiddleware, authorizeTenantAdmin] }, async (req, reply) => {
-    const { tenantId, key } = req.params as { tenantId: string, key: string };
-    const keys = await checkApiKey(tenantId, key);
-    reply.send(keys);
-  });
+   app.get("/tenants/:tenantId/apikeys/:key/check", { preHandler: [authMiddleware, authorizeTenantAdmin] }, async (req, reply) => {
+  const { tenantId, key } = req.params as { tenantId: string, key: string };
+  const keys = await checkApiKey(tenantId, key);
+
+  if (!keys) {
+    return reply.code(404).send({ error: "API Key not found" });
+  }
+
+  reply.send(keys);
+});
+
 
   // Revogar uma API Key
   app.delete("/tenants/:tenantId/apikeys/:key/revoke", {  preHandler: [authMiddleware, authorizeTenantAdmin]}, async (req, reply) => {
