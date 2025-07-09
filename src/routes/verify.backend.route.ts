@@ -86,14 +86,8 @@ export async function verifyRoutes(fastify: FastifyInstance) {
           where: {
             key: apiKey,
             status: "ACTIVE", // ou outro valor que você usa para status válido
-            tenant: {
-              tenantId: tenantIdentifier,
-            },
-          },
-          include: {
-            tenant: true,
-          },
-        });
+            tenantId: tenantIdentifier,
+        }});
 
         if (!apiKeyEntry) {
           return reply.status(401).send({ valid: false });
