@@ -13,10 +13,10 @@ model Tenant {
   shortName            String     @unique
   legalName            String     @unique
   domain               String     @unique
-  nuit                 String     @unique
+  // nuit                 String     @unique
   country              String?    // código do país no formato "xx"
   apiKeys              ApiKey[]
-  users                TenantUser[]
+  // users                TenantUser[]
   accountManagerId     String?
   technicalManagerId   String?    @db.ObjectId
   addressDetails       String?
@@ -40,7 +40,7 @@ model TenantUser{
   isVerified         Boolean
   role               TenantUserRole
   password           String   // << ADICIONAR ESTE CAMPO
-  tenant              Tenant?       @relation(fields: [tenantId], references: [id])
+  // tenant              Tenant?       @relation(fields: [tenantId], references: [id])
   tenantId            String       
 }
 
