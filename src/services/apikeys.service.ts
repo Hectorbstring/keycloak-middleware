@@ -94,6 +94,7 @@ export async function listApiKeys(tenantId: string) {
     },
     select: {
       id: true,
+      key: true,
       status: true,
       createdAt: true,
       revokedAt: true,
