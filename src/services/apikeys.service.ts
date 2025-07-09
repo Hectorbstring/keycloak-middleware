@@ -7,8 +7,10 @@ import { retrieveTenant } from "./tenant.service.js";
 import "../database/index";
 import prisma from '../database/index.js';
 import dotenv from 'dotenv';
+import { v4 as uuidv4 } from "uuid";
+import { error } from "node:console";
+import { NOTFOUND } from "node:dns";
 dotenv.config();
-
 
 
 async function generateApiKeyForTenant(
@@ -29,10 +31,11 @@ async function generateApiKeyForTenant(
   const hashedKey = hashApiKeyPBKDF2(apikey);
 
   const retrieved = await retrieveTenant(tenantId);
-
+  const apikeyId = uuidv4();
   // Save the API key to the database
   const key=await prisma.apiKey.create({
     data: {
+      apikeyId: apikeyId,
       key: apikey,
       tenantId: retrieved.id,
       hashedKey: hashedKey.hash,
@@ -47,32 +50,33 @@ async function generateApiKeyForTenant(
 
 async function revokeApiKey(
   tenantId: string,
-  apiKey: string
+  apikeyId: string
 ): Promise<boolean> {
   const tenant = await retrieveTenant(tenantId);
 
-  const apiKeys = await prisma.apiKey.findMany({
+  const apiKey = await prisma.apiKey.findUnique({
     where: {
-      tenantId: tenant.id,
+      tenantId: tenantId,
       status: "ACTIVE",
+      apikeyId: apikeyId
     },
   });
 
-  if (apiKeys.length === 0) {
-    return false; // No active API keys found for this tenant
-  }
-  // console.log("cheguei");
-  for (const apiKeyRecord of apiKeys) {
-    const isValid = verifyApiKeyPBKDF2(
-      apiKey,
-      apiKeyRecord.hashedKey,
-      apiKeyRecord.salt
-    );
+  // if (apiKeys.length === 0) {
+  //   return false; // No active API keys found for this tenant
+  // }
+  // // console.log("cheguei");
+  // for (const apiKeyRecord of apiKeys) {
+  //   const isValid = verifyApiKeyPBKDF2(
+  //     apiKey,
+  //     apiKeyRecord.hashedKey,
+  //     apiKeyRecord.salt
+  //   );
 
-    if (isValid) {
+    if (apiKey) {
       // Revoke the API key in the database
       await prisma.apiKey.update({
-        where: { id: apiKeyRecord.id },
+        where: { apikeyId },
         data: {
           status: "REVOKED",
           revokedAt: new Date(),
@@ -81,8 +85,8 @@ async function revokeApiKey(
 
       return true;
     }
-  }
-
+  // }
+  // throw NOTFOUND;
   return false; // No match found
 }
 export async function listApiKeys(tenantId: string) {
@@ -90,11 +94,11 @@ export async function listApiKeys(tenantId: string) {
 
   const apiKeys = await prisma.apiKey.findMany({
     where: {
-      tenantId: tenant.id,
+      tenantId: tenantId,
     },
     select: {
-      id: true,
-      key: true,
+      // id: true,
+      apikeyId: true,
       status: true,
       createdAt: true,
       revokedAt: true,

@@ -264,6 +264,20 @@ export async function updateTenantUser(
   return updatedUser;
 }
 
+export async function listUsers(tenantId: string) {
+  return await prisma.user.findMany({
+    where: { tenantId },
+    select: {
+      id: true,
+      fullname: true,
+      email: true,
+      role: true,
+      // isVerified: true,
+      // createdAt: true,
+    },
+  });
+}
+
 
 export async function loginTenantUser(email: string, password: string) {
   const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });

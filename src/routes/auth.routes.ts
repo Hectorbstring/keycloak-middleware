@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { createUserWithToken } from "../services/user.service.js";
-import { createTenantUserWithToken, deleteTenantUser, updateTenantUser } from "../services/user.service.js";
+import { createTenantUserWithToken, deleteTenantUser, updateTenantUser, listUsers } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
 import { verifyToken } from "../utils/auth.js";
 import {normalizeUserData} from "../utils/auth.js"
@@ -46,6 +46,25 @@ app.put("/tenant/auth/users/:userId", {
     reply.code(200).send(updated);
   } catch (err) {
     reply.code(400).send({ error: "Update failed", message: err.message });
+  }
+});
+
+app.get("/tenant/users", {
+  preHandler: [authorizeAdminOrTenantAdmin]
+}, async (req, reply) => {
+  try {
+    const tenantId = req.user?.tenantId;
+
+    if (!tenantId) {
+      return reply.code(400).send({ error: "Missing tenantId from token." });
+    }
+
+    const users = await listUsers(tenantId);
+
+    reply.send({ users });
+  } catch (error) {
+    console.error("Failed to list users:", error);
+    reply.code(500).send({ error: "Internal server error" });
   }
 });
 
