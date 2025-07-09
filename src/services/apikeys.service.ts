@@ -31,7 +31,7 @@ async function generateApiKeyForTenant(
   const retrieved = await retrieveTenant(tenantId);
 
   // Save the API key to the database
-  await prisma.apiKey.create({
+  const key=await prisma.apiKey.create({
     data: {
       key: apikey,
       tenantId: retrieved.id,
@@ -41,7 +41,7 @@ async function generateApiKeyForTenant(
     },
   });
 
-  return { apikey };
+  return { key };
 }
 
 
@@ -61,7 +61,7 @@ async function revokeApiKey(
   if (apiKeys.length === 0) {
     return false; // No active API keys found for this tenant
   }
-  console.log("cheguei");
+  // console.log("cheguei");
   for (const apiKeyRecord of apiKeys) {
     const isValid = verifyApiKeyPBKDF2(
       apiKey,

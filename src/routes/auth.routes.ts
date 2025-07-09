@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { createUserWithToken } from "../services/user.service.js";
-import { createTenantUserWithToken } from "../services/user.service.js";
+import { createTenantUserWithToken, deleteTenantUser, updateTenantUser } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
 import { verifyToken } from "../utils/auth.js";
 import {normalizeUserData} from "../utils/auth.js"
@@ -33,6 +33,37 @@ export default async function authRoutes(app: FastifyInstance) {
     const res = await createTenantUserWithToken(fullname, sex, email, password, role, tenantId);
     reply.code(201).send(res);
 });
+
+// PUT /tenant/auth/users/:userId
+app.put("/tenant/auth/users/:userId", {
+  preHandler: [authorizeAdminOrTenantAdmin]
+}, async (req, reply) => {
+  const { userId } = req.params;
+  const updates = normalizeUserData(req.body); // pode ser parcial
+
+  try {
+    const updated = await updateTenantUser(userId, updates);
+    reply.code(200).send(updated);
+  } catch (err) {
+    reply.code(400).send({ error: "Update failed", message: err.message });
+  }
+});
+
+// DELETE /tenant/auth/users/:userId
+app.delete("/tenant/auth/users/:userId", {
+  preHandler: [authorizeAdminOrTenantAdmin]
+}, async (req, reply) => {
+  const { userId } = req.params;
+
+  try {
+    await deleteTenantUser(userId);
+    reply.code(204).send();
+  } catch (err) {
+    reply.code(400).send({ error: "Delete failed", message: err.message });
+  }
+});
+
+
 
   app.post("/tenant/auth/login", async (req, reply) => {
   const { email, password } = req.body;

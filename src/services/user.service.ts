@@ -175,6 +175,96 @@ export async function createTenantUserWithToken(
   return { tenantUser, token };
 }
 
+export async function deleteTenantUserWithKeycloak(userId: string) {
+  const tenantUser = await prisma.tenantUser.findUnique({ where: { email: userId } });
+  if (!tenantUser) throw new Error("TenantUser não encontrado");
+
+  // Deleta localmente
+  await prisma.tenantUser.delete({ where: { email: userId } });
+
+  // Conecta ao Keycloak
+  const kc = new KeycloakAdminClient({ baseUrl: KEYCLOAK_URI, realmName: "master" });
+  await kc.auth({
+    username: KEYCLOAK_ADMIN_USERNAME,
+    password: KEYCLOAK_ADMIN_PASSWORD,
+    grantType: "password",
+    clientId: KEYCLOAK_ADMIN_CLIENTID,
+  });
+
+  // Busca usuário no Keycloak
+  const kcUsers = await kc.users.find({ realm: KEYCLOAK_REALM, email: tenantUser.email });
+  const kcUser = kcUsers[0];
+  if (kcUser) {
+    await kc.users.del({ realm: KEYCLOAK_REALM, id: kcUser.id });
+  }
+
+  return { success: true };
+}
+
+
+export async function updateTenantUser(
+  userId: string,
+  updates: Partial<{
+    fullname: string;
+    sex: string;
+    email: string;
+    password: string;
+    role: TenantUserRole;
+  }>
+) {
+  const tenantUser = await prisma.tenantUser.findUnique({ where: { email: userId } });
+  if (!tenantUser) throw new Error("TenantUser não encontrado");
+
+  // Atualiza localmente
+  const updatedData: any = { ...updates };
+  if (updates.password) {
+    updatedData.password = await bcrypt.hash(updates.password, 10);
+  }
+
+  const updatedUser = await prisma.tenantUser.update({
+    where: { email: userId },
+    data: updatedData,
+  });
+
+  // Keycloak client
+  const kc = new KeycloakAdminClient({ baseUrl: KEYCLOAK_URI, realmName: "master" });
+  await kc.auth({
+    username: KEYCLOAK_ADMIN_USERNAME,
+    password: KEYCLOAK_ADMIN_PASSWORD,
+    grantType: "password",
+    clientId: KEYCLOAK_ADMIN_CLIENTID,
+  });
+
+  // Encontra o usuário no Keycloak
+  const kcUsers = await kc.users.find({ realm: KEYCLOAK_REALM, email: tenantUser.email });
+  const kcUser = kcUsers[0];
+  if (!kcUser) throw new Error("Usuário não encontrado no Keycloak");
+
+  // Prepara payload de atualização
+  const kcUpdate: any = {};
+  if (updates.email) kcUpdate.email = updates.email;
+  if (updates.role) kcUpdate.attributes = { ...kcUser.attributes, role: [updates.role] };
+
+  if (Object.keys(kcUpdate).length > 0) {
+    await kc.users.update({ realm: KEYCLOAK_REALM, id: kcUser.id }, kcUpdate);
+  }
+
+  if (updates.password) {
+    await kc.users.resetPassword({
+      realm: KEYCLOAK_REALM,
+      id: kcUser.id,
+      credential: {
+        type: "password",
+        value: updates.password,
+        temporary: false,
+      },
+    });
+  }
+
+  return updatedUser;
+}
+
+
 export async function loginTenantUser(email: string, password: string) {
   const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("Invalid credentials");

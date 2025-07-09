@@ -5,8 +5,11 @@ import authRoutes from "./routes/auth.routes.js";
 import { verifyRoutes } from "./routes/verify.backend.route.js";
 import logger from './utils/logger.js';
 import { registerErrorHandler } from "./utils/error_handler.js";
+import swagger from "./docs/swagger"; // ou "./docs/swagger.ts"
 
-const app = fastify({ 
+
+
+export const app = fastify({ 
   logger,
   ignoreTrailingSlash: true
 });
@@ -21,6 +24,7 @@ async function startServer() {
     await app.register(verifyRoutes);
     await app.register(authRoutes);
     await app.register(tenantRoutes);
+    await app.register(swagger);
 
     await app.listen({ 
       port: 3355, 
