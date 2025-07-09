@@ -59,8 +59,8 @@ export async function createTenant(data: {
 
 export async function retrieveTenant(tenantId: string) {
   const t = await prisma.tenant.findUnique({
-    where: { tenantId },
-    include: { apiKeys: { select: { id: true, status: true, createdAt: true, revokedAt: true } } }
+    where: { tenantId }
+    // include: { apiKeys: { select: { status: true, createdAt: true, revokedAt: true } } }
   });
   if (!t) throw new Error("Tenant not found");
   return t;
