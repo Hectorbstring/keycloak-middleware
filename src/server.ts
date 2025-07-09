@@ -5,7 +5,7 @@ import authRoutes from "./routes/auth.routes.js";
 import { verifyRoutes } from "./routes/verify.backend.route.js";
 import logger from './utils/logger.js';
 import { registerErrorHandler } from "./utils/error_handler.js";
-import swagger from "./docs/swagger"; // ou "./docs/swagger.ts"
+import swagger from "./docs/swagger.js"; // ou "./docs/swagger.ts"
 
 
 
