@@ -53,6 +53,7 @@ app.get("/tenant/users", {
   preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
   try {
+    
     const tenantId = req.body.tenantId;
 
     if (!tenantId) {
