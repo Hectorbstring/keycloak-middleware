@@ -14,16 +14,18 @@ dotenv.config();
 
 
 async function generateApiKeyForTenant(
-  tenantId: string,
-  environment: string
+  tenantId: string
 ) {
   const tenant = await retrieveTenant(tenantId);
   if (!tenant || typeof tenant.clientSecretHash !== "string") {
   throw new Error("Invalid Tenant.");
 }
 
+const env = process.env.ENVIRONMENTDEV;
+
+console.log(env);
   const apikey = generateApiKey({
-    environment,
+    environment: env,
     clientSecret: tenant.clientSecretHash,
     byteLength: 48,
   });

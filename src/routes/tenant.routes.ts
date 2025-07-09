@@ -52,8 +52,8 @@ export default async function tenantRoutes(app: FastifyInstance) {
   // Criar nova API Key para um tenant
   app.post("/tenants/:tenantId/apikeys", { preHandler: [authMiddleware, authorizeTenantAdmin] }, async (req, reply) => {
     const { tenantId } = req.params as { tenantId: string };
-    const env=process.env.ENVIRONMENTDEV;
-    const apiKey = await generateApiKeyForTenant(tenantId, env);
+    
+    const apiKey = await generateApiKeyForTenant(tenantId);
     reply.send(apiKey);
   });
 
