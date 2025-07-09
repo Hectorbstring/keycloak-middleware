@@ -36,7 +36,7 @@ export default async function authRoutes(app: FastifyInstance) {
 
 // PUT /tenant/auth/users/:userId
 app.put("/tenant/auth/users/:userId", {
-  preHandler: [authorizeAdminOrTenantAdmin]
+  preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
   const { userId } = req.params;
   const updates = normalizeUserData(req.body); // pode ser parcial
@@ -50,10 +50,10 @@ app.put("/tenant/auth/users/:userId", {
 });
 
 app.get("/tenant/users", {
-  preHandler: [authorizeAdminOrTenantAdmin]
+  preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
   try {
-    const tenantId = req.user?.tenantId;
+    const tenantId = req.body.tenantId;
 
     if (!tenantId) {
       return reply.code(400).send({ error: "Missing tenantId from token." });
@@ -70,7 +70,7 @@ app.get("/tenant/users", {
 
 // DELETE /tenant/auth/users/:userId
 app.delete("/tenant/auth/users/:userId", {
-  preHandler: [authorizeAdminOrTenantAdmin]
+  preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
   const { userId } = req.params;
 
