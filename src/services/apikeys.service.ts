@@ -37,7 +37,7 @@ async function generateApiKeyForTenant(
     data: {
       apikeyId: apikeyId,
       key: apikey,
-      tenantId: retrieved.id,
+      tenantId: retrieved.tenantId,
       hashedKey: hashedKey.hash,
       salt: hashedKey.salt,
       status: "ACTIVE",
@@ -90,7 +90,7 @@ async function revokeApiKey(
   return false; // No match found
 }
 export async function listApiKeys(tenantId: string) {
-  const tenant = await retrieveTenant(tenantId);
+  // const tenant = await retrieveTenant(tenantId);
 
   const apiKeys = await prisma.apiKey.findMany({
     where: {
