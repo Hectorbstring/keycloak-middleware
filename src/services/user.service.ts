@@ -175,7 +175,7 @@ export async function createTenantUserWithToken(
   return { tenantUser, token };
 }
 
-export async function deleteTenantUserWithKeycloak(userId: string) {
+export async function deleteTenantUser(userId: string) {
   const tenantUser = await prisma.tenantUser.findUnique({ where: { email: userId } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
