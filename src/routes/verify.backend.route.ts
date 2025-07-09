@@ -89,6 +89,8 @@ export async function verifyRoutes(fastify: FastifyInstance) {
             tenantId: tenantIdentifier,
         }});
 
+
+        
         if (!apiKeyEntry) {
           return reply.status(401).send({ valid: false });
         }
