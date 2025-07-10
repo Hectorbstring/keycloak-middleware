@@ -61,7 +61,7 @@ app.get("/tenant/users", {
       return reply.code(400).send({ error: "Missing tenantId from token." });
     }
 
-    const users = await listUsers(tenantId);
+    const users = await listUsers(|"80f19ab2-7af0-4bdc-9542-1a4c2d32918b");
 
     reply.send({ users });
   } catch (error) {
