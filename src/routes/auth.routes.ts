@@ -70,13 +70,12 @@ app.get("/tenant/users", {
 });
 
 // DELETE /tenant/auth/users/:userId
-app.delete("/tenant/auth/users/:userId", {
+app.delete("/tenant/users", {
   preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
-  const { userId } = req.params;
-
+  const email = req.query.email;
   try {
-    await deleteTenantUser(userId);
+    await deleteTenantUser(email);
     reply.code(204).send();
   } catch (err) {
     reply.code(400).send({ error: "Delete failed", message: err.message });

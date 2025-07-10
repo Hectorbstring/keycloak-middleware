@@ -175,12 +175,12 @@ export async function createTenantUserWithToken(
   return { tenantUser, token };
 }
 
-export async function deleteTenantUser(userId: string) {
-  const tenantUser = await prisma.tenantUser.findUnique({ where: { email: userId } });
+export async function deleteTenantUser(email: string) {
+  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
   // Deleta localmente
-  await prisma.tenantUser.delete({ where: { email: userId } });
+  await prisma.tenantUser.delete({ where: { email} });
 
   // Conecta ao Keycloak
   const kc = new KeycloakAdminClient({ baseUrl: KEYCLOAK_URI, realmName: "master" });
