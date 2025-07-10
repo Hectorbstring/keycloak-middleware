@@ -203,7 +203,7 @@ export async function deleteTenantUser(email: string) {
 
 
 export async function updateTenantUser(
-  userId: string,
+  email: string,
   updates: Partial<{
     fullname: string;
     sex: string;
@@ -212,7 +212,7 @@ export async function updateTenantUser(
     role: TenantUserRole;
   }>
 ) {
-  const tenantUser = await prisma.tenantUser.findUnique({ where: { email: userId } });
+  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
   // Atualiza localmente
@@ -222,7 +222,7 @@ export async function updateTenantUser(
   }
 
   const updatedUser = await prisma.tenantUser.update({
-    where: { email: userId },
+    where: { email },
     data: updatedData,
   });
 

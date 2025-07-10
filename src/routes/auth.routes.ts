@@ -35,15 +35,15 @@ export default async function authRoutes(app: FastifyInstance) {
 });
 
 // PUT /tenant/auth/users/:userId
-app.put("/tenant/auth/users/:userId", {
+app.put("/tenant/users", {
   preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
 }, async (req, reply) => {
-  const { userId } = req.params;
+  const email = req.query.email;
   const updates = normalizeUserData(req.body); // pode ser parcial
 
   try {
-    const updated = await updateTenantUser(userId, updates);
-    reply.code(200).send(updated);
+    const updated = await updateTenantUser(email, updates);
+    reply.code(204).send(updated);
   } catch (err) {
     reply.code(400).send({ error: "Update failed", message: err.message });
   }
@@ -76,7 +76,7 @@ app.delete("/tenant/users", {
   const email = req.query.email;
   try {
     await deleteTenantUser(email);
-    reply.code(204).send();
+    reply.code(204).send({"message":"Deleted successfully"});
   } catch (err) {
     reply.code(400).send({ error: "Delete failed", message: err.message });
   }
