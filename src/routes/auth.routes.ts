@@ -50,7 +50,7 @@ app.put("/tenant/auth/users/:userId", {
 });
 
 app.get("/tenant/users", {
-  preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]
+  preHandler: [authorizeAdminOrTenantAdmin]
 }, async (req, reply) => {
   try {
     
