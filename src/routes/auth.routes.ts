@@ -53,15 +53,14 @@ app.get("/tenant/users", {
   preHandler: [authorizeAdminOrTenantAdmin]
 }, async (req, reply) => {
   try {
-    
-    const tenant = normalizeUserData(req.body);
-    const tenantId=tenant.tenantId;
+    const tenantId = req.query.tenantId;
+
 
     if (!tenantId) {
       return reply.code(400).send({ error: "Missing tenantId from token." });
     }
 
-    const users = await listUsers("80f19ab2-7af0-4bdc-9542-1a4c2d32918b");
+    const users = await listUsers(tenantId);
 
     reply.send({ users });
   } catch (error) {
