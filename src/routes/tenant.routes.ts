@@ -13,7 +13,7 @@ dotenv.config();
 
 export default async function tenantRoutes(app: FastifyInstance) {
   app.post("/tenants", { preHandler: [authDevMiddleware, authorizeAdmin] }, async (req, reply) => {
-  const { shortName, legalName, domain, email, contact, country, taxID } = normalizeUserData(req.body);
+  const { shortName, legalName, domain, email, contact, country, taxID, thirdPartyReference } = normalizeUserData(req.body);
 
   // Validações
   if (!emailRegex.test(email)) return reply.code(400).send({ error: "Invalid email" });
@@ -37,6 +37,7 @@ export default async function tenantRoutes(app: FastifyInstance) {
     taxID,
     clientSecretHash: hash,
     createdBy: user.id, // 👈 associa o tenant ao criador (usuário logado)
+    thirdPartyReference,
   });
 
   return reply.send({ tenant: saveTenant, clientSecret: secret, tenantId });
@@ -50,12 +51,29 @@ export default async function tenantRoutes(app: FastifyInstance) {
 
 
   // Criar nova API Key para um tenant
-  app.post("/tenants/:tenantId/apikeys", { preHandler: [authMiddleware, authorizeTenantAdmin] }, async (req, reply) => {
+  app.post(
+  "/tenants/:tenantId/apikeys",
+  {
+    preHandler: [authMiddleware, authorizeTenantAdmin],
+  },
+  async (req, reply) => {
     const { tenantId } = req.params as { tenantId: string };
-    
-    const apiKey = await generateApiKeyForTenant(tenantId);
-    reply.send(apiKey);
-  });
+    const { name } = req.body as { name: string };
+
+    if (!name) {
+      return reply.status(400).send({ error: "Missing 'name' in request body" });
+    }
+
+    try {
+      const apiKey = await generateApiKeyForTenant(tenantId, name);
+      reply.status(201).send(apiKey);
+    } catch (err) {
+      console.error(err);
+      reply.status(500).send({ error: "Failed to generate API key" });
+    }
+  }
+);
+
 
   // Listar todas as API Keys de um tenant
   app.get("/tenants/:tenantId/apikeys", { preHandler: [authMiddleware, authorizeTenantAdmin] }, async (req, reply) => {

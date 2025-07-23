@@ -212,7 +212,7 @@ export async function updateTenantUser(
     role: TenantUserRole;
   }>
 ) {
-  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
+   const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
   // Atualiza localmente

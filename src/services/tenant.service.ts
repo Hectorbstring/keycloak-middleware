@@ -15,10 +15,12 @@ export async function createTenant(data: {
   taxID: string;
   clientSecretHash: string;
   createdBy: string;
+  thirdPartyReference: string;
 }) {
   const tenantId = uuidv4();
   const clientId = uuidv4(); // nome único para client no Keycloak
   const clientSecret = data.clientSecretHash;
+  data.thirdPartyReference= tenantId+"_"+data.thirdPartyReference;
 
   try {
     // Cria client no Keycloak
@@ -44,6 +46,7 @@ export async function createTenant(data: {
         clientSecretHash: data.clientSecretHash,
         createdBy: data.createdBy,
         clientId: client.clientId!, // grava clientId retornado do Keycloak
+        thirdPartyReference: data.thirdPartyReference,
       },
     });
 

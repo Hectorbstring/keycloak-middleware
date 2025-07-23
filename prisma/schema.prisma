@@ -13,14 +13,15 @@ model Tenant {
   shortName            String     @unique
   legalName            String     @unique
   domain               String     @unique
-  // nuit                 String     @unique
+  nuit                 String     @unique
   country              String?    // código do país no formato "xx"
   apiKeys              ApiKey[]
   // users                TenantUser[]
-  accountManagerId     String?
-  technicalManagerId   String?    @db.ObjectId
+  accountManagerId     String?  //ADMIN
+  technicalManagerId   String?    @db.ObjectId  //MANAGER
   addressDetails       String?
   legalRegistrationID  String?    @unique
+  thirdPartyReference  String?
   postalCode           String?
   contact              String?                            // vários contatos
   email                String?
@@ -57,6 +58,7 @@ model User {
 model ApiKey {
   id         String       @id @default(auto()) @map("_id") @db.ObjectId
   apikeyId   String       @unique
+  name       String
   key        String
   hashedKey  String 
   salt       String?
