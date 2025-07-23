@@ -85,14 +85,16 @@ export async function verifyRoutes(fastify: FastifyInstance) {
         const apiKeyEntry = await prisma.apiKey.findFirst({
           where: {
             key: apiKey,
-            status: "ACTIVE", // ou outro valor que você usa para status válido
+            // ou outro valor que você usa para status válido
             tenantId: tenantIdentifier,
         }});
 
-
-        
         if (!apiKeyEntry) {
-          return reply.status(401).send({ valid: false });
+          return reply.status(401).send({ valid: false, error: "API key not found" });
+        }
+        
+        if (apiKeyEntry.status!="ACTIVE") {
+          return reply.status(401).send({ valid: false, error: "API key not active" });
         }
 
         return { valid: true };

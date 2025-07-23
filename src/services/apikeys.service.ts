@@ -37,7 +37,7 @@ async function generateApiKeyForTenant(
     data: {
       apikeyId,
       key: apikey,
-      name, // <-- salva o nome aqui
+      name, 
       tenantId: tenant.tenantId,
       hashedKey: hashedKey.hash,
       salt: hashedKey.salt,
