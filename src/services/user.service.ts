@@ -265,19 +265,24 @@ export async function updateTenantUser(
 }
 
 export async function listUsers(tenantId: string) {
-  return await prisma.tenantUser.findMany({
-    where: { tenantId: tenantId },
-    // select: {
-    //   id: true,
-    //   fullname: true,
-    //   email: true,
-    //   role: true,
-    //   // isVerified: true,
-    //   // createdAt: true,
-    // },
-  });
-  
+  try {
+    return await prisma.tenantUser.findMany({
+      where: { tenantId: tenantId },
+      // select: {
+      //   id: true,
+      //   fullname: true,
+      //   email: true,
+      //   role: true,
+      //   // isVerified: true,
+      //   // createdAt: true,
+      // },
+    });
+  } catch (error) {
+    console.error(`Error fetching users for tenant ${tenantId}:`, error);
+    throw new Error("Failed to list users for tenant");
+  }
 }
+
 
 
 export async function loginTenantUser(email: string, password: string) {
