@@ -266,7 +266,7 @@ export async function updateTenantUser(
 
 export async function listUsers(tenantId: string) {
   return await prisma.tenantUser.findMany({
-    where: { tenantId },
+    where: { tenantId: tenantId },
     // select: {
     //   id: true,
     //   fullname: true,
