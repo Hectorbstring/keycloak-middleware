@@ -89,13 +89,13 @@ export async function verifyRoutes(fastify: FastifyInstance) {
             tenantId: tenantIdentifier,
         }});
 
-        // if (!apiKeyEntry) {
-        //   return reply.status(401).send({ valid: false, error: "API key not found" });
-        // }
+        if (!apiKeyEntry) {
+          return reply.status(401).send({ valid: false, error: "API key not found" });
+        }
         
-        // if (apiKeyEntry.status!="ACTIVE") {
-        //   return reply.status(401).send({ valid: false, error: "API key not active" });
-        // }
+        if (apiKeyEntry.status!="ACTIVE") {
+          return reply.status(401).send({ valid: false, error: "API key not active" });
+        }
 
         return { valid: true };
       } catch (err) {
