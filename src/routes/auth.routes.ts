@@ -65,7 +65,7 @@ app.get("/tenant/users", {
     reply.send({ users });
   } catch (error) {
     console.error("Failed to list users:", error);
-    reply.code(500).send({ error: "Internal server error" });
+    reply.code(500).send({ error: "Internal server error: Failed to list users" });
   }
 });
 
