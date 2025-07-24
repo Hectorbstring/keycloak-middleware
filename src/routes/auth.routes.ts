@@ -51,7 +51,7 @@ app.put("/tenant/users", {
 });
 
 app.get("/tenant/users", {
-  // preHandler: [authorizeAdminOrTenantAdmin]
+  preHandler: [authorizeAdminOrTenantAdmin]
 }, async (req, reply) => {
   try {
     const tenantId = (req as any).user?.tenantId;
@@ -59,7 +59,6 @@ app.get("/tenant/users", {
     if (!tenantId) {
       return reply.code(400).send({ error: "Missing tenantId from token." });
     }
-    logger
     const users = await listUsers(tenantId);
 
     reply.send({ users });
