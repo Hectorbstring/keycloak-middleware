@@ -8,6 +8,7 @@ import { authMiddleware } from "../middleware/auth.middleware.js";
 import { authorizeAdmin } from "../middleware/authorizeAdmin.middleware.js";
 import { authorizeTenantAdmin } from "../middleware/authorizeAdmin.js";
 import { authorizeAdminOrTenantAdmin } from "../middleware/auth.middleware.js";
+import logger from "../utils/logger.js";
 
 export default async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", async (req, reply) => {
