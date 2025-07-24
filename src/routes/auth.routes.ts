@@ -59,7 +59,7 @@ app.get("/tenant/users", {
     if (!tenantId) {
       return reply.code(400).send({ error: "Missing tenantId from token." });
     }
-
+    logger
     const users = await listUsers(tenantId);
 
     reply.send({ users });
