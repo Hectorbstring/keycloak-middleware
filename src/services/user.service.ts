@@ -267,15 +267,16 @@ export async function updateTenantUser(
 export async function listUsers(tenantId: string) {
   return await prisma.tenantUser.findMany({
     where: { tenantId },
-    select: {
-      id: true,
-      fullname: true,
-      email: true,
-      role: true,
-      // isVerified: true,
-      // createdAt: true,
-    },
+    // select: {
+    //   id: true,
+    //   fullname: true,
+    //   email: true,
+    //   role: true,
+    //   // isVerified: true,
+    //   // createdAt: true,
+    // },
   });
+  
 }
 
 
