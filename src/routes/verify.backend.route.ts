@@ -135,7 +135,7 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
     },
     (err, decoded) => {
       if (err) {
-        console.error(" Erro ao verificar token:", err);
+        return reply.status(401).send(" Erro ao verificar token:");
         reject(err);
       } else {
         resolve(decoded);
@@ -188,7 +188,7 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
         });
 
         if (!apiKeyEntry) {
-          return reply.status(401).send({ valid: false });
+          return reply.status(401).send({ valid: false, error: "No apikey entry" });
         }
 
         return { valid: true };
