@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { createUserWithToken } from "../services/user.service.js";
+import { createUserWithToken, getUser } from "../services/user.service.js";
 import { createTenantUserWithToken, deleteTenantUser, updateTenantUser, listUsers } from "../services/user.service.js";
 import {loginUser} from "../services/user.service.js";
 import { verifyToken } from "../utils/auth.js";
@@ -68,6 +68,27 @@ app.get("/tenant/users", {
   }
 });
 
+app.get("/tenant/user", {
+  preHandler: [authorizeAdminOrTenantAdmin]
+}, async (req, reply) => {
+  try {
+    const tenantId = (req as any).user?.tenantId;
+
+    if (!tenantId) {
+      return reply.code(400).send({ error: "Missing tenantId from token." });
+    }
+    const email = req.query.email;
+    if (!email) {
+      return reply.code(400).send({ error: "Missing email from request parameters." });
+    }
+    const users = await getUser(email);
+
+    reply.send({ users });
+  } catch (error) {
+    console.error("Failed to list users:", error);
+    reply.code(500).send({ error: "Internal server error: Failed to list users" });
+  }
+});
 // DELETE /tenant/auth/users/:userId
 app.delete("/tenant/users", {
   preHandler: [authorizeAdminOrTenantAdmin, authMiddleware]

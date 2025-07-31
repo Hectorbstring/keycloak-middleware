@@ -42,7 +42,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
             },
             (err, decoded) => {
               if (err) {
-                console.error("Token verification error:", err);
+            
                 reject(new Error("Invalid token"));
               } else {
                 resolve(decoded);

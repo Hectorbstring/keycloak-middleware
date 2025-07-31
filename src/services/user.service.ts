@@ -282,6 +282,16 @@ export async function listUsers(tenantId: string) {
     throw new Error("Failed to list users for tenant");
   }
 }
+export async function getUser(email: string){
+  try{
+    return await prisma.tenantUser.findUnique({
+        where: {email},
+    });
+  }
+  catch(error){
+    throw new Error("Failed to get user");
+  }
+}
 
 
 
