@@ -6,8 +6,8 @@ import prisma from '../database/index.js'; // Adjust path as needed
 import fetch from 'node-fetch';
 import dotenv from 'dotenv';
 import { UserRole } from '@prisma/client';
-dotenv.config();
 
+dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET ;
 const KEYCLOAK_URI = process.env.KEYCLOAK_URI!;
@@ -22,12 +22,11 @@ export async function createUserWithToken(firstName: string, lastName: string, s
 
   const hash = await bcrypt.hash(password, 10);
 
-  // Cria localmente
+  // Cria 
   const user = await prisma.user.create({
     data: {  firstName, lastName, sex, email, password: hash, isVerified: false, role },
   });
 
-  
   // 🔐 Integração com Keycloak
   const kc = new KeycloakAdminClient({
     baseUrl: KEYCLOAK_URI,
@@ -114,7 +113,8 @@ export async function loginUser(email: string, password: string) {
 }
 
 export async function createTenantUserWithToken(
-  fullname: string,
+  firstName: string,
+  lastName: string,
   sex: string,
   email: string,
   password: string,
@@ -126,7 +126,7 @@ export async function createTenantUserWithToken(
   const existsTenant = await prisma.tenant.findUnique({ where: { tenantId } });
   if(!existsTenant) throw new Error("Tenant nao existe");
   const hash = await bcrypt.hash(password, 10);
-  // console.log("tenantUser criado");
+
   // Cria localmente
   const tenantUser = await prisma.user.create({
     data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId },

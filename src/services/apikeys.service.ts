@@ -8,8 +8,6 @@ import "../database/index";
 import prisma from '../database/index.js';
 import dotenv from 'dotenv';
 import { v4 as uuidv4 } from "uuid";
-import { error } from "node:console";
-import { NOTFOUND } from "node:dns";
 dotenv.config();
 
 
@@ -62,17 +60,6 @@ async function revokeApiKey(
       apikeyId: apikeyId
     },
   });
-
-  // if (apiKeys.length === 0) {
-  //   return false; // No active API keys found for this tenant
-  // }
-  // // console.log("cheguei");
-  // for (const apiKeyRecord of apiKeys) {
-  //   const isValid = verifyApiKeyPBKDF2(
-  //     apiKey,
-  //     apiKeyRecord.hashedKey,
-  //     apiKeyRecord.salt
-  //   );
 
     if (apiKey) {
       // Revoke the API key in the database

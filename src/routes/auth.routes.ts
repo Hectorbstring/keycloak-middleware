@@ -12,8 +12,8 @@ import logger from "../utils/logger.js";
 
 export default async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", async (req, reply) => {
-    const { fullname, sex, email, password, role } = normalizeUserData(req.body);
-    const res = await createUserWithToken(fullname, sex, email, password, role);
+    const { firstName,lastName, sex, email, password, role } = normalizeUserData(req.body);
+    const res = await createUserWithToken(firstName, lastName, sex, email, password, role);
     reply.code(201).send(res);
   });
 
@@ -30,8 +30,8 @@ export default async function authRoutes(app: FastifyInstance) {
   app.post("/tenant/auth/register", {
   preHandler:[ authorizeAdminOrTenantAdmin]
 }, async (req, reply) => {
-      const { fullname, sex, email, password, role, tenantId } = normalizeUserData(req.body);
-    const res = await createTenantUserWithToken(fullname, sex, email, password, role, tenantId);
+      const { firstName, lastName, sex, email, password, role, tenantId } = normalizeUserData(req.body);
+    const res = await createTenantUserWithToken(firstName, lastName, sex, email, password, role, tenantId);
     reply.code(201).send(res);
 });
 
