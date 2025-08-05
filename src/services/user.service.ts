@@ -1,12 +1,11 @@
 import '../database/index'; // No extension (preferred for TypeScript)
 import bcrypt from "bcryptjs";
-import { UserRole } from "@prisma/client";
-import { TenantUserRole } from '@prisma/client';
 import jwt from "jsonwebtoken";
 import KeycloakAdminClient from "@keycloak/keycloak-admin-client";
 import prisma from '../database/index.js'; // Adjust path as needed
 import fetch from 'node-fetch';
 import dotenv from 'dotenv';
+import { UserRole } from '@prisma/client';
 dotenv.config();
 
 
@@ -17,7 +16,7 @@ const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME!;
 const KEYCLOAK_ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD!;
 const KEYCLOAK_ADMIN_CLIENTID = process.env.KEYCLOAK_ADMIN_CLIENTID!;
 
-export async function createUserWithToken(fullname: string, sex: string, email: string, password: string, role: UserRole) {
+export async function createUserWithToken(firstName: string, lastName: string, sex: string, email: string, password: string, role: UserRole) {
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) throw new Error("User already exists");
 
@@ -25,7 +24,7 @@ export async function createUserWithToken(fullname: string, sex: string, email: 
 
   // Cria localmente
   const user = await prisma.user.create({
-    data: { fullname, sex, email, password: hash, isVerified: false, role },
+    data: {  firstName, lastName, sex, email, password: hash, isVerified: false, role },
   });
 
   
@@ -119,18 +118,18 @@ export async function createTenantUserWithToken(
   sex: string,
   email: string,
   password: string,
-  role: TenantUserRole,
+  role: UserRole,
   tenantId: string
 ) {
-  const exists = await prisma.tenantUser.findUnique({ where: { email } });
+  const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) throw new Error("TenantUser already exists");
   const existsTenant = await prisma.tenant.findUnique({ where: { tenantId } });
   if(!existsTenant) throw new Error("Tenant nao existe");
   const hash = await bcrypt.hash(password, 10);
   // console.log("tenantUser criado");
   // Cria localmente
-  const tenantUser = await prisma.tenantUser.create({
-    data: { fullname, sex, email, password: hash, isVerified: false, role, tenantId },
+  const tenantUser = await prisma.user.create({
+    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId },
   });
 
   // 🔐 Integração com Keycloak
@@ -176,11 +175,11 @@ export async function createTenantUserWithToken(
 }
 
 export async function deleteTenantUser(email: string) {
-  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
+  const tenantUser = await prisma.user.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
   // Deleta localmente
-  await prisma.tenantUser.delete({ where: { email} });
+  await prisma.user.delete({ where: { email} });
 
   // Conecta ao Keycloak
   const kc = new KeycloakAdminClient({ baseUrl: KEYCLOAK_URI, realmName: "master" });
@@ -209,10 +208,10 @@ export async function updateTenantUser(
     sex: string;
     email: string;
     password: string;
-    role: TenantUserRole;
+    role: UserRole;
   }>
 ) {
-   const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
+   const tenantUser = await prisma.user.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("TenantUser não encontrado");
 
   // Atualiza localmente
@@ -221,7 +220,7 @@ export async function updateTenantUser(
     updatedData.password = await bcrypt.hash(updates.password, 10);
   }
 
-  const updatedUser = await prisma.tenantUser.update({
+  const updatedUser = await prisma.user.update({
     where: { email },
     data: updatedData,
   });
@@ -266,16 +265,8 @@ export async function updateTenantUser(
 
 export async function listUsers(tenantId: string) {
   try {
-    return await prisma.tenantUser.findMany({
+    return await prisma.user.findMany({
       where: { tenantId: tenantId },
-      // select: {
-      //   id: true,
-      //   fullname: true,
-      //   email: true,
-      //   role: true,
-      //   // isVerified: true,
-      //   // createdAt: true,
-      // },
     });
   } catch (error) {
     console.error(`Error fetching users for tenant ${tenantId}:`, error);
@@ -284,7 +275,7 @@ export async function listUsers(tenantId: string) {
 }
 export async function getUser(email: string){
   try{
-    return await prisma.tenantUser.findUnique({
+    return await prisma.user.findUnique({
         where: {email},
     });
   }
@@ -296,7 +287,7 @@ export async function getUser(email: string){
 
 
 export async function loginTenantUser(email: string, password: string) {
-  const tenantUser = await prisma.tenantUser.findUnique({ where: { email } });
+  const tenantUser = await prisma.user.findUnique({ where: { email } });
   if (!tenantUser) throw new Error("Invalid credentials");
 
   const isPasswordValid = await bcrypt.compare(password, tenantUser.password);
