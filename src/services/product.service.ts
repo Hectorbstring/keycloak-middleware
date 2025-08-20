@@ -13,7 +13,7 @@ export async function createProduct(data: {
           name: data.name, label:data.label
         }
 });
-
+console.log("...")
 return {savedProduct}
 
 
