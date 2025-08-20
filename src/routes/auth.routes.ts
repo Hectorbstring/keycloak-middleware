@@ -27,9 +27,12 @@ export default async function authRoutes(app: FastifyInstance) {
   }
 });
 
-  app.post("/tenant/auth/register", {
+  app.post("/tenant/auth/register", 
+    {
   preHandler:[ authorizeAdminOrTenantAdmin]
-}, async (req, reply) => {
+}
+,
+ async (req, reply) => {
       const { firstName, lastName, sex, email, password, role, tenantId } = normalizeUserData(req.body);
     const res = await createTenantUserWithToken(firstName, lastName, sex, email, password, role, tenantId);
     reply.code(201).send(res);

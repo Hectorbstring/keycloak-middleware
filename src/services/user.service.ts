@@ -123,8 +123,8 @@ export async function createTenantUserWithToken(
 ) {
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) throw new Error("TenantUser already exists");
-  const existsTenant = await prisma.tenant.findUnique({ where: { tenantId } });
-  if(!existsTenant) throw new Error("Tenant nao existe");
+  const existsTenant = await prisma.tenant.findFirst({ where: { tenantId } });
+  if(!existsTenant) throw new Error("Tenant doesnt Exist");
   const hash = await bcrypt.hash(password, 10);
 
   // Cria localmente
@@ -132,7 +132,7 @@ export async function createTenantUserWithToken(
     data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId },
   });
 
-  // 🔐 Integração com Keycloak
+  //  Integração com Keycloak
   const kc = new KeycloakAdminClient({
     baseUrl: KEYCLOAK_URI,
     realmName: "master",
@@ -176,7 +176,7 @@ export async function createTenantUserWithToken(
 
 export async function deleteTenantUser(email: string) {
   const tenantUser = await prisma.user.findUnique({ where: { email } });
-  if (!tenantUser) throw new Error("TenantUser não encontrado");
+  if (!tenantUser) throw new Error("TenantUser Not found");
 
   // Deleta localmente
   await prisma.user.delete({ where: { email} });
@@ -204,7 +204,8 @@ export async function deleteTenantUser(email: string) {
 export async function updateTenantUser(
   email: string,
   updates: Partial<{
-    fullname: string;
+    firstName: string;
+    lastName: string;
     sex: string;
     email: string;
     password: string;
@@ -212,7 +213,7 @@ export async function updateTenantUser(
   }>
 ) {
    const tenantUser = await prisma.user.findUnique({ where: { email } });
-  if (!tenantUser) throw new Error("TenantUser não encontrado");
+  if (!tenantUser) throw new Error("TenantUser not found");
 
   // Atualiza localmente
   const updatedData: any = { ...updates };
@@ -237,7 +238,7 @@ export async function updateTenantUser(
   // Encontra o usuário no Keycloak
   const kcUsers = await kc.users.find({ realm: KEYCLOAK_REALM, email: tenantUser.email });
   const kcUser = kcUsers[0];
-  if (!kcUser) throw new Error("Usuário não encontrado no Keycloak");
+  if (!kcUser) throw new Error("User not found");
 
   // Prepara payload de atualização
   const kcUpdate: any = {};

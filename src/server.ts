@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth.routes.js";
 import { verifyRoutes } from "./routes/verify.backend.route.js";
 import logger from './utils/logger.js';
 import { registerErrorHandler } from "./utils/error_handler.js";
+import productRoutes from "./routes/product.routes.js";
 // import swagger from "./docs/swagger.js"; // ou "./docs/swagger.ts"
 
 
@@ -24,6 +25,7 @@ async function startServer() {
     await app.register(verifyRoutes);
     await app.register(authRoutes);
     await app.register(tenantRoutes);
+    await app.register(productRoutes);
     // await app.register(swagger);
 
     await app.listen({ 

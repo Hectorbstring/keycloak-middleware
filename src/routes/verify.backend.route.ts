@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import jwksClient from "jwks-rsa";
 import prisma from "../database/index.js";
 import logger from "../utils/logger.js";
+import { Prisma } from "@prisma/client";
 
 const client = jwksClient({
   jwksUri: "https://auth.verify-idx.com/realms/verifyidx/protocol/openid-connect/certs",
@@ -101,7 +102,136 @@ export async function verifyRoutes(fastify: FastifyInstance) {
     // Nenhuma das duas opções presentes
     return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
   });
+fastify.post("/verify/tenantProducts", async (request, reply) => {
+  const { tenantId, required_products } = request.body;
+  
+  // Start debug log
+  request.log.debug({ tenantId, required_products }, 'Verification started');
+
+  try {
+    // 1. Validate input more thoroughly
+    if (!Array.isArray(required_products)) {
+      request.log.warn('Invalid required_products format');
+      return reply.status(400).send({
+        status: 'error',
+        code: 'INVALID_INPUT',
+        message: 'required_products must be an array',
+        received: typeof required_products
+      });
+    }
+
+    // 2. Verify tenant with error tracking
+    let tenant;
+    try {
+      tenant = await prisma.tenant.findFirst({
+        where: {tenantId },
+      });
+    } catch (dbError) {
+      request.log.error({ error: dbError }, 'Tenant lookup failed');
+      throw new Error('Database operation failed during tenant verification');
+    }
+
+    if (!tenant) {
+      request.log.warn(`Tenant ${tenantId} not found`);
+      return reply.status(404).send({
+        status: 'error',
+        code: 'TENANT_NOT_FOUND',
+        message: 'The specified tenant does not exist',
+        tenantId
+      });
+    }
+
+  
+
+    // 4. Product verification with transaction
+    const result = await prisma.$transaction(async (tx) => {
+      // Get all products that match names
+      const products = await tx.product.findMany({
+        where: { name: { in: required_products } },
+        select: { id: true, name: true}
+      });
+
+      // Check which required products exist
+      const existingNames = products.map(p => p.name);
+      const missingProducts = required_products.filter(
+        name => !existingNames.includes(name)
+      );
+
+      // Get tenant's active product relationships
+      const tenantProducts = await tx.tenantProduct.findMany({
+        where: {
+          tenantId,
+          productId: { in: products.map(p => p.id) },
+          enabled: true
+        },
+        select: { productId: true }
+      });
+
+      // Determine verification status
+      const verifiedProductIds = new Set(tenantProducts.map(tp => tp.productId));
+      const verifiedProducts = products
+        .filter(p => verifiedProductIds.has(p.id))
+        .map(p => p.name);
+      const unverifiedProducts = products
+        .filter(p => !verifiedProductIds.has(p.id))
+        .map(p => p.name);
+
+      return {
+        missingProducts,
+        verifiedProducts,
+        unverifiedProducts
+      };
+    });
+
+    // 5. Successful response
+    request.log.debug('Verification completed successfully');
+    return reply.send({
+      status: 'success',
+      data: {
+        tenantId,
+        hasAllProducts: result.missingProducts.length === 0 && 
+                        result.unverifiedProducts.length === 0,
+        missingProducts: result.missingProducts,
+        unverifiedProducts: result.unverifiedProducts,
+        verifiedProducts: result.verifiedProducts,
+        timestamp: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    // Enhanced error logging
+    request.log.error({
+      error: error.message,
+      stack: error.stack,
+      body: request.body,
+      params: request.params
+    }, 'Verification failed');
+
+    // Handle known error types
+    if (error.message.includes('Database operation failed')) {
+      return reply.status(503).send({
+        status: 'error',
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'Service temporarily unavailable'
+      });
+    }
+
+    // Default error response
+    return reply.status(500).send({
+      status: 'error',
+      code: 'VERIFICATION_FAILED',
+      message: 'Product verification process failed',
+      ...(process.env.NODE_ENV === 'development' && {
+        details: error.message,
+        stack: error.stack
+      })
+    });
+  }
+});
 }
+
+
+
 export async function verify(request: FastifyRequest, reply: FastifyReply){
   const authHeader = request.headers["authorization"];
     const apiKey = request.headers["apikey"];
@@ -192,4 +322,7 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
 
     // Nenhuma das duas opções presentes (não deveria acontecer, já validado antes)
     return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
-}
+
+   
+    
+  }
