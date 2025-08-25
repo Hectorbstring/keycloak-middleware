@@ -9,7 +9,7 @@ datasource db {
 
 model Tenant {
   id          String   @id @map("_id") @default(auto()) @db.ObjectId
-  tenantId    String? 
+  tenantId    String  @unique 
   clientId                 String 
   clientSecretHash         String 
   country                  String 
