@@ -21,7 +21,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
     const authHeader = request.headers["authorization"];
     const apiKey = request.headers["apikey"];
-    const tenantIdentifier = request.headers["tenantid"];
+    const tenantIdentifier = request.headers["tenantId"];
 
     // Caso 1: JWT
     if (authHeader) {
@@ -58,7 +58,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
           return reply.status(401).send({ valid: false, error: "Invalid JWT payload" });
         }
 
-        const user = await prisma.tenantUser.findUnique({
+        const user = await prisma.user.findUnique({
           where: { email, tenantId },
         });
 
@@ -230,12 +230,10 @@ fastify.post("/verify/tenantProducts", async (request, reply) => {
 });
 }
 
-
-
 export async function verify(request: FastifyRequest, reply: FastifyReply){
   const authHeader = request.headers["authorization"];
     const apiKey = request.headers["apikey"];
-    const tenantIdentifier = request.headers["tenantid"];
+    const tenantIdentifier = request.headers["tenantId"];
 
     // Caso 1: JWT
     if (authHeader) {
@@ -273,7 +271,7 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
           return reply.status(401).send({ valid: false, error: "Payload inválido no JWT" });
         }
 
-        const user = await prisma.tenantUser.findUnique({
+        const user = await prisma.user.findUnique({
           where: {
             email,
             tenantId,
@@ -300,12 +298,7 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
           where: {
             key: apiKey,
             status: "ACTIVE", // ou outro valor que você usa para status válido
-            tenant: {
-              tenantId: tenantIdentifier,
-            },
-          },
-          include: {
-            tenant: true,
+            tenantId
           },
         });
 
@@ -321,8 +314,5 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
     }
 
     // Nenhuma das duas opções presentes (não deveria acontecer, já validado antes)
-    return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
-
-   
-    
+    return reply.status(400).send({ valid: false, error: "Missing authentication headers" });       
   }
