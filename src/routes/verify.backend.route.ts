@@ -59,7 +59,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
         }
 
         const user = await prisma.user.findUnique({
-          where: { email, tenantId },
+          where: { email, tenantId: tenantIdentifier },
         });
 
         if (!user) {
@@ -140,8 +140,6 @@ fastify.post("/verify/tenantProducts", async (request, reply) => {
         tenantId
       });
     }
-
-  
 
     // 4. Product verification with transaction
     const result = await prisma.$transaction(async (tx) => {
