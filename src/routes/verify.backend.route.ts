@@ -21,7 +21,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
   const authHeader = request.headers["authorization"];
   const apiKey = request.headers["apikey"];
-  const tenantIdentifier = request.headers["tenantId"];
+  const tenantIdentifier = request.headers["tenantid"];
 
   logger.info({
     msg: "Incoming /verify/auth request",
