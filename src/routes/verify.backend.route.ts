@@ -19,111 +19,114 @@ function getKey(header: any, callback: any) {
 
 export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
-    const authHeader = request.headers["authorization"];
-    const apiKey = request.headers["apikey"];
-    const tenantIdentifier = request.headers["tenantId"];
+  const authHeader = request.headers["authorization"];
+  const apiKey = request.headers["apikey"];
+  const tenantIdentifier = request.headers["tenantId"];
 
-    // Caso 1: JWT
-    if (authHeader) {
-      try {
-        const token = authHeader.split(" ")[1];
-
-        if (!token) {
-          return reply.status(401).send({ valid: false, error: "Token missing" });
-        }
-
-        const decoded: any = await new Promise((resolve, reject) => {
-          jwt.verify(
-            token,
-            getKey,
-            {
-              algorithms: ["RS256"],
-              issuer: "https://auth.verify-idx.com/realms/verifyidx",
-              audience: "account",
-            },
-            (err, decoded) => {
-              if (err) {
-            
-                reject(new Error("Invalid token"));
-              } else {
-                resolve(decoded);
-              }
-            }
-          );
-        });
-
-        const { email, tenantId } = decoded;
-
-        if (!email || !tenantId) {
-          return reply.status(401).send({ valid: false, error: "Invalid JWT payload" });
-        }
-        // 1. Verify tenant exists
-    const tenant = await prisma.tenant.findFirst({
-      where: { tenantId }
-    });
-    console.log('Tenant lookup result:', tenant);
-      if (!tenant) {
-      throw new Error(`Tenant ${tenantId} not found`);
-    }
-    // if (!tenant.clientSecretHash) {
-    //   throw new Error('Tenant client secret is missing');
-    // }
-
-        const user = await prisma.user.findUnique({
-          where: { email, tenantId: tenant.id },
-        });
-
-        if (!user) {
-          return reply.status(401).send({ valid: false, error: "User not found" });
-        }
-
-        return reply.status(202).send({ valid: true, user });
-
-      } catch (err) {
-        console.error("JWT verification failed:", err);
-        return reply.status(401).send({ valid: false, error: err.message || "Invalid JWT" });
-      }
-    }
-
-    // Caso 2: API Key + tenantId
-    if (apiKey && tenantIdentifier) {
-      // 1. Verify tenant exists
-    const tenant = await prisma.tenant.findFirst({
-      where: { tenantId: tenantIdentifier }
-    });
-    console.log('Tenant lookup result:', tenant);
-      if (!tenant) {
-      throw new Error(`Tenant ${tenantIdentifier} not found`);
-    }
-    // if (!tenant.clientSecretHash) {
-    //   throw new Error('Tenant client secret is missing');
-    // }
-      try {
-        const apiKeyEntry = await prisma.apiKey.findFirst({
-          where: {
-            key: apiKey,
-            tenantId: tenant.id,
-          }
-        });
-
-        if (!apiKeyEntry) {
-          return reply.status(401).send({ valid: false, error: "API key not found" });
-        }
-        
-        if (apiKeyEntry.status !== "ACTIVE") {
-          return reply.status(401).send({ valid: false, error: "API key not active" });
-        }
-
-        return reply.status(202).send({ valid: true });
-      } catch (err) {
-        console.error("API Key check failed:", err);
-        return reply.status(500).send({ valid: false, error: "Internal server error" });
-      }
-    }
-
-    // Nenhuma das duas opções presentes
-    return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
+  logger.info({
+    msg: "Incoming /verify/auth request",
+    hasAuthHeader: !!authHeader,
+    hasApiKey: !!apiKey,
+    hasTenantId: !!tenantIdentifier
   });
+
+  // Case 1: JWT
+  if (authHeader) {
+    try {
+      const token = authHeader.split(" ")[1];
+      if (!token) {
+        logger.warn("JWT token missing in Authorization header");
+        return reply.status(401).send({ valid: false, error: "Token missing" });
+      }
+
+      const decoded: any = await new Promise((resolve, reject) => {
+        jwt.verify(
+          token,
+          getKey,
+          {
+            algorithms: ["RS256"],
+            issuer: "https://auth.verify-idx.com/realms/verifyidx",
+            audience: "account",
+          },
+          (err, decoded) => {
+            if (err) {
+              reject(new Error("Invalid token"));
+            } else {
+              resolve(decoded);
+            }
+          }
+        );
+      });
+
+      const { email, tenantId } = decoded;
+
+      if (!email || !tenantId) {
+        logger.warn("JWT payload invalid or missing required fields");
+        return reply.status(401).send({ valid: false, error: "Invalid JWT payload" });
+      }
+
+      const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant });
+
+      if (!tenant) {
+        return reply.status(404).send({ valid: false, error: `Tenant ${tenantId} not found` });
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { email, tenantId: tenant.id },
+      });
+
+      if (!user) {
+        logger.warn(`User ${email} not found for tenant ${tenantId}`);
+        return reply.status(401).send({ valid: false, error: "User not found" });
+      }
+
+      return reply.status(200).send({ valid: true, user });
+    } catch (err: any) {
+      logger.error({ msg: "JWT verification failed", error: err.message });
+      return reply.status(401).send({ valid: false, error: err.message || "Invalid JWT" });
+    }
+  }
+
+  // Case 2: API Key + Tenant ID
+  if (apiKey && tenantIdentifier) {
+    try {
+      const tenant = await prisma.tenant.findFirst({ where: { tenantId: tenantIdentifier } });
+      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant });
+
+      if (!tenant) {
+        return reply.status(404).send({ valid: false, error: `Tenant ${tenantIdentifier} not found` });
+      }
+
+      const apiKeyEntry = await prisma.apiKey.findFirst({
+        where: {
+          key: apiKey,
+          tenantId: tenant.id,
+        }
+      });
+
+      if (!apiKeyEntry) {
+        logger.warn(`API key not found for tenant ${tenantIdentifier}`);
+        return reply.status(401).send({ valid: false, error: "API key not found" });
+      }
+
+      if (apiKeyEntry.status !== "ACTIVE") {
+        logger.warn(`API key ${apiKey} is not active`);
+        return reply.status(401).send({ valid: false, error: "API key not active" });
+      }
+
+      return reply.status(200).send({ valid: true });
+    } catch (err: any) {
+      logger.error({ msg: "API key verification failed", error: err.message });
+      return reply.status(500).send({ valid: false, error: "Internal server error" });
+    }
+  }
+
+  // No auth provided
+  logger.warn("No authentication headers provided");
+  return reply.status(400).send({ valid: false, error: "Missing authentication headers" });
+});
+
 fastify.post("/verify/tenantProducts", async (request, reply) => {
   const { tenantId, required_products } = request.body;
   
