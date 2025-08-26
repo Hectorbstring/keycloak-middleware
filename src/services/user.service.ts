@@ -129,7 +129,7 @@ export async function createTenantUserWithToken(
 
   // Cria localmente
   const tenantUser = await prisma.user.create({
-    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId },
+    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId: existsTenant.id },
   });
 
   //  Integração com Keycloak

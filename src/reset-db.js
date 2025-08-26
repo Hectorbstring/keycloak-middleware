@@ -21,3 +21,8 @@ async function resetTenantDatabase() {
 
   console.log("✨ Criando dados iniciais...");
 }
+resetTenantDatabase()
+  .catch(err => {
+    console.error("❌ Erro ao resetar o banco:", err);
+  })
+  .finally(() => prisma.$disconnect());
