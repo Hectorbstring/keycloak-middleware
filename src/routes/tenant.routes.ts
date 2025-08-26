@@ -43,15 +43,17 @@ export default async function tenantRoutes(app: FastifyInstance) {
     thirdPartyReference,
     required_products,
   });
+  if (!saveTenant){
+    return reply.status(500).send({
+      status: 'error',
+      code: 'CREATION_FAILED',
+      message: 'Couldnt create Tenant',
+      ...(process.env.NODE_ENV === 'development' && {
+        details: error.message
+      })
+    });
 
-
-  return reply.status(201).send({ tenant: saveTenant, clientSecret: secret, tenantId });
-});
-
-app.put("/tenants/:tenantId/products", async (request, reply) => {
-  const { tenantId } = request.params;
-  const { required_products } = request.body;
-
+  }
   try {
     // 1. Verify tenant exists
     const tenant = await prisma.tenant.findFirst({
@@ -91,7 +93,7 @@ app.put("/tenants/:tenantId/products", async (request, reply) => {
       // Delete existing relationships for these products
       await tx.tenantProduct.deleteMany({
         where: {
-          tenantId,
+          tenantId: tenant.id,
           productId: { in: products.map(p => p.id) }
         }
       });
@@ -108,9 +110,9 @@ app.put("/tenants/:tenantId/products", async (request, reply) => {
       return created.count;
     });
 
-    return reply.send({
+    return reply.status(201).send({
       status: 'success',
-      data: {
+      data: {tenant: saveTenant, clientSecret: secret,
         tenantId,
         updatedCount: result,
         products: products.map(p => p.name)
@@ -134,7 +136,16 @@ app.put("/tenants/:tenantId/products", async (request, reply) => {
       })
     });
   }
+
+  // return reply.status(201).send({ tenant: saveTenant, clientSecret: secret, tenantId });
 });
+
+// app.post("/tenants/:tenantId/products", async (request, reply) => {
+//   const { tenantId } = request.params;
+//   const { required_products } = request.body;
+
+  
+// });
 
   app.get("/tenants/:tenantId", { preHandler: authMiddleware }, async (req, reply) => {
     const t = await retrieveTenant((req.params as any).tenantId);

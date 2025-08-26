@@ -77,7 +77,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
           return reply.status(401).send({ valid: false, error: "User not found" });
         }
 
-        return reply.send({ valid: true, user });
+        return reply.status(202).send({ valid: true, user });
 
       } catch (err) {
         console.error("JWT verification failed:", err);
@@ -114,7 +114,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
           return reply.status(401).send({ valid: false, error: "API key not active" });
         }
 
-        return reply.send({ valid: true });
+        return reply.status(202).send({ valid: true });
       } catch (err) {
         console.error("API Key check failed:", err);
         return reply.status(500).send({ valid: false, error: "Internal server error" });
