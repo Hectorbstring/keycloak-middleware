@@ -265,9 +265,21 @@ export async function updateTenantUser(
 }
 
 export async function listUsers(tenantId: string) {
+  // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    if (!tenant.clientSecretHash) {
+      throw new Error('Tenant client secret is missing');
+    }
   try {
+
     return await prisma.user.findMany({
-      where: { tenantId: tenantId },
+      where: { tenantId: tenant.id },
     });
   } catch (error) {
     console.error(`Error fetching users for tenant ${tenantId}:`, error);

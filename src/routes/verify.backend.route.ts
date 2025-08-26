@@ -57,9 +57,20 @@ export async function verifyRoutes(fastify: FastifyInstance) {
         if (!email || !tenantId) {
           return reply.status(401).send({ valid: false, error: "Invalid JWT payload" });
         }
+        // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
 
         const user = await prisma.user.findUnique({
-          where: { email, tenantId: tenantIdentifier },
+          where: { email, tenantId: tenant.id },
         });
 
         if (!user) {
@@ -76,11 +87,22 @@ export async function verifyRoutes(fastify: FastifyInstance) {
 
     // Caso 2: API Key + tenantId
     if (apiKey && tenantIdentifier) {
+      // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId: tenantIdentifier }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantIdentifier} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
       try {
         const apiKeyEntry = await prisma.apiKey.findFirst({
           where: {
             key: apiKey,
-            tenantId: tenantIdentifier,
+            tenantId: tenant.id,
           }
         });
 
@@ -158,7 +180,7 @@ fastify.post("/verify/tenantProducts", async (request, reply) => {
       // Get tenant's active product relationships
       const tenantProducts = await tx.tenantProduct.findMany({
         where: {
-          tenantId,
+          tenantId: tenant.id,
           productId: { in: products.map(p => p.id) },
           enabled: true
         },
@@ -268,11 +290,22 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
         if (!email || !tenantId) {
           return reply.status(401).send({ valid: false, error: "Payload inválido no JWT" });
         }
+        // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
 
         const user = await prisma.user.findUnique({
           where: {
             email,
-            tenantId,
+            tenantId:tenant.id,
           },
         });
 
@@ -291,12 +324,23 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
 
     // Caso 2: API Key + tenantId
     if (apiKey && tenantIdentifier) {
+      // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId: tenantIdentifier }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantIdentifier} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
       try {
         const apiKeyEntry = await prisma.apiKey.findFirst({
           where: {
             key: apiKey,
             status: "ACTIVE", // ou outro valor que você usa para status válido
-            tenantId
+            tenantId: tenant.id
           },
         });
 

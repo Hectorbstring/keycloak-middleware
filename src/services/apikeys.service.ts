@@ -27,9 +27,9 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     if (!tenant) {
       throw new Error(`Tenant ${tenantId} not found`);
     }
-    if (!tenant.clientSecretHash) {
-      throw new Error('Tenant client secret is missing');
-    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
 
     // 2. Generate key components
     const env = process.env.ENVIRONMENTDEV;
@@ -52,7 +52,7 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
         apiKeyId: apikeyId,
         key: apikey,
         name,
-        tenantId,
+        tenantId: tenant.id,
         hashedKey: hashedKey.hash,
         salt: hashedKey.salt,
         status: "ACTIVE"
@@ -88,9 +88,20 @@ async function revokeApiKey(
 ): Promise<boolean> {
   // const tenant = await retrieveTenant(tenantId);
 
+  // 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
   const apiKey = await prisma.apiKey.findFirst({
     where: {
-      tenantId,
+      tenantId:tenant.id,
       status: "ACTIVE",
       apiKeyId,
     },
@@ -118,10 +129,20 @@ async function revokeApiKey(
 }
 export async function listApiKeys(tenantId: string) {
   // const tenant = await retrieveTenant(tenantId);
-
+// 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
   const apiKeys = await prisma.apiKey.findMany({
     where: {
-      tenantId: tenantId,
+      tenantId: tenant.id,
     },
     select: {
       // id: true,
@@ -137,10 +158,20 @@ export async function listApiKeys(tenantId: string) {
 
 export async function checkApiKey(tenantId: string, apiKeyId: string) {
   // const tenant = await retrieveTenant(tenantId);
-
+// 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
   const apiKeyDetails = await prisma.apiKey.findFirst({
     where: {
-      tenantId: tenantId,
+      tenantId: tenant.id,
       apiKeyId,
     }
   });
@@ -152,10 +183,20 @@ async function verifyApiKey(
   apiKey: string
 ): Promise<boolean> {
   // const tenant = await retrieveTenant(tenantId);
-
+// 1. Verify tenant exists
+    const tenant = await prisma.tenant.findFirst({
+      where: { tenantId }
+    });
+    console.log('Tenant lookup result:', tenant);
+      if (!tenant) {
+      throw new Error(`Tenant ${tenantId} not found`);
+    }
+    // if (!tenant.clientSecretHash) {
+    //   throw new Error('Tenant client secret is missing');
+    // }
   const apiKeys = await prisma.apiKey.findMany({
     where: {
-      tenantId: tenantId,
+      tenantId: tenant.id,
       status: "ACTIVE",
     },
   });
