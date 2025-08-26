@@ -43,13 +43,13 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     console.log('API key generated (redacted)');
 
     const hashedKey = hashApiKeyPBKDF2(apikey);
-    const apikeyId = uuidv4();
+    const apiKeyId = uuidv4();
     console.log('Key components prepared');
 
     // 3. Create in database
     const result = await prisma.apiKey.create({
       data: {
-        apiKeyId: apikeyId,
+        apiKeyId,
         key: apikey,
         name,
         tenantId: tenant.id,
@@ -57,16 +57,15 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
         salt: hashedKey.salt,
         status: "ACTIVE"
       },
-      select: { id: true }
+    
     });
     console.log('Database create result:', result);
 
     return { 
-      result,
-      name,
-      apikeyId: apikeyId,
-      key: apikey,
-      createdAt: new Date() 
+      key: result.key,
+      name: result.name,
+      apiKeyId,
+      createdAt: result.createdAt
     };
 
   } catch (error) {
