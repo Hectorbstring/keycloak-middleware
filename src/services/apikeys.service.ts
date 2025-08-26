@@ -101,7 +101,7 @@ async function revokeApiKey(
   const apiKey = await prisma.apiKey.findFirst({
     where: {
       tenantId:tenant.id,
-      status: "ACTIVE",
+      // status: "ACTIVE",
       apiKeyId,
     },
   });
@@ -109,7 +109,7 @@ async function revokeApiKey(
     if (apiKey) {
       // Revoke the API key in the database
       await prisma.apiKey.update({
-        where: { apiKeyId: apiKeyId },
+        where: { apiKeyId},
         data: {
           status: "REVOKED",
           revokedAt: new Date(),
@@ -144,7 +144,7 @@ export async function listApiKeys(tenantId: string) {
       tenantId: tenant.id,
     },
     select: {
-      // id: true,
+       name: true,
       apiKeyId: true,
     },
     orderBy: {
