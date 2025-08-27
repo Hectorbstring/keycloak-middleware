@@ -146,6 +146,133 @@ export default async function tenantRoutes(app: FastifyInstance) {
 
   
 // });
+app.put("/tenants/:tenantId", 
+  { preHandler: [authDevMiddleware, authorizeAdmin] }, 
+  async (req, reply) => {
+    const { tenantId } = req.params;
+    const { shortName, legalName, domain, email, contact, country, taxID, thirdPartyReference, required_products } = req.body;
+
+    try {
+      // 1. Validate tenant existence
+      const tenant = await prisma.tenant.findUnique({
+        where: { tenantId }
+      });
+
+      if (!tenant) {
+        return reply.status(404).send({
+          status: 'error',
+          code: 'TENANT_NOT_FOUND',
+          message: 'Tenant not found'
+        });
+      }
+
+      // 2. Validate fields if provided (partial update)
+      if (email && !emailRegex.test(email)) {
+        return reply.code(400).send({ error: "Invalid email" });
+      }
+      if (contact && !phoneRegex.test(contact)) {
+        return reply.code(400).send({ error: "Invalid contact" });
+      }
+      if (domain && !domainRegex.test(domain)) {
+        return reply.code(400).send({ error: "Invalid domain" });
+      }
+      if (country && !validateCountry(country)) {
+        return reply.code(400).send({ error: "Invalid country" });
+      }
+
+      // 3. Update tenant info (only fields provided)
+      const updatedTenant = await prisma.tenant.update({
+        where: { tenantId },
+        data: {
+          ...(shortName && { shortName }),
+          ...(legalName && { legalName }),
+          ...(domain && { domain }),
+          ...(email && { email }),
+          ...(contact && { contact }),
+          ...(country && { country }),
+          ...(taxID && { taxID }),
+          ...(thirdPartyReference && { thirdPartyReference }),
+        }
+      });
+
+      // 4. If required_products provided, update relationships
+      let updatedCount = 0;
+      let productsUpdated: string[] = [];
+      if (required_products && Array.isArray(required_products)) {
+        // Get existing products
+        const products = await prisma.product.findMany({
+          where: { name: { in: required_products } },
+          select: { id: true, name: true }
+        });
+
+        // Check for missing products
+        const missingProducts = required_products.filter(
+          name => !products.some(p => p.name === name)
+        );
+
+        if (missingProducts.length > 0) {
+          return reply.status(400).send({
+            status: 'error',
+            code: 'PRODUCTS_NOT_FOUND',
+            message: 'Some products do not exist',
+            missingProducts
+          });
+        }
+
+        // Update relationships
+        updatedCount = await prisma.$transaction(async (tx) => {
+          // Delete existing relationships for these products
+          await tx.tenantProduct.deleteMany({
+            where: {
+              tenantId: tenantId
+            }
+          });
+
+          // Create new relationships
+          const created = await tx.tenantProduct.createMany({
+            data: products.map(product => ({
+              tenantId: tenantId,
+              productId: product.id,
+              enabled: true
+            }))
+          });
+
+          return created.count;
+        });
+
+        productsUpdated = products.map(p => p.name);
+      }
+
+      return reply.status(200).send({
+        status: 'success',
+        message: 'Tenant updated successfully',
+        data: {
+          tenant: updatedTenant,
+          updatedProductsCount: updatedCount,
+          products: productsUpdated
+        }
+      });
+
+    } catch (error) {
+      req.log.error({
+        error: error.message,
+        stack: error.stack,
+        params: req.params,
+        body: req.body
+      });
+
+      return reply.status(500).send({
+        status: 'error',
+        code: 'UPDATE_FAILED',
+        message: 'Failed to update tenant',
+        ...(process.env.NODE_ENV === 'development' && {
+          details: error.message
+        })
+      });
+    }
+  }
+);
+
 
   app.get("/tenants/:tenantId", { preHandler: authMiddleware }, async (req, reply) => {
     const t = await retrieveTenant((req.params as any).tenantId);
@@ -248,7 +375,6 @@ export default async function tenantRoutes(app: FastifyInstance) {
 
   reply.send(keys);
 });
-
 
   // Revogar uma API Key
   app.delete("/tenants/:tenantId/apikeys/:apiKeyId/revoke", 
