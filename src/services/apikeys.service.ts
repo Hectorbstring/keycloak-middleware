@@ -147,6 +147,8 @@ export async function listApiKeys(tenantId: string) {
        name: true,
       apiKeyId: true,
       status: true,
+      createdAt: true,
+      revokedAt: true
     },
     orderBy: {
       createdAt: "desc",
