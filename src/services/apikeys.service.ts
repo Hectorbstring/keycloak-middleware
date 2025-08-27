@@ -146,6 +146,7 @@ export async function listApiKeys(tenantId: string) {
     select: {
        name: true,
       apiKeyId: true,
+      status: true,
     },
     orderBy: {
       createdAt: "desc",
