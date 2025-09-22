@@ -88,9 +88,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ valid: false, error: err.message || "Invalid JWT" });
     }
   }
-  if(true){
-    console.log("continue");
-  }
+
   // Case 2: API Key + Tenant ID
   if (apiKey && tenantIdentifier) {
     try {
