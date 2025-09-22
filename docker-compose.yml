@@ -6,7 +6,7 @@ services:
     ports:
       - "3355:3355"
     environment:
-      - DATABASE_URL=mongodb://mongodb:27017/nome-do-banco?replicaSet=rs0
+      - DATABASE_URL=mongodb://blu3str!ng:blu3str!ng@mongo:27017/tenant_db?authSource=admin&retryWrites=false&w=1&appName=keycloak-middleware&replicaSet=rs0
       - JWT_SECRET=4f8d3a5c1e924b7d2a6f903d1b2e4c7f8a9b0c3d4e5f6a7b8c9d0e1f2a3b4c5d
       - KEYCLOAK_URI=http://keycloak:8080
       - KEYCLOAK_MASTER_REALM=master
@@ -22,7 +22,8 @@ services:
       - my-shared-net
 
   mongo:
-    image: mongo
+    image: mongo:8
+    container_name: verify-idx-mongo
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
@@ -32,7 +33,7 @@ services:
       - my-shared-net
 
   mongo-init:
-    image: mongo
+    image: mongo:8
     depends_on:
       - mongo
     volumes:
@@ -59,4 +60,3 @@ networks:
   my-shared-net:
     external: true
     name: my-shared-net
-# Ensure the external network 'my-shared-net' exists before running this compose file.  

@@ -56,12 +56,12 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
         salt: hashedKey.salt,
         status: "ACTIVE"
       },
-    
+
     });
     console.log('Database create result:', result);
 
     return { 
-      key: result.key,
+      key: apikey,
       name: result.name,
       apiKeyId,
       createdAt: result.createdAt
