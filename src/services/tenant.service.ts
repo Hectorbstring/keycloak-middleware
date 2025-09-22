@@ -101,7 +101,7 @@ try {
     ...products.map(product =>
       prisma.tenantProduct.create({
         data: {
-          tenantId,
+          tenantId: saveTenant.id,
           productId: product.id, // This will be ObjectId in MongoDB
           enabled: true
         }
