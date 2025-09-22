@@ -50,7 +50,6 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     const result = await prisma.apiKey.create({
       data: {
         apiKeyId,
-        key: apikey,
         name,
         tenantId: tenant.id,
         hashedKey: hashedKey.hash,

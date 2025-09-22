@@ -4,6 +4,7 @@ import jwksClient from "jwks-rsa";
 import prisma from "../database/index.js";
 import logger from "../utils/logger.js";
 import { Prisma } from "@prisma/client";
+import { verifyApiKeyPBKDF2 } from "../utils/apiKey.utils.js";
 
 const client = jwksClient({
   jwksUri: "https://auth.verify-idx.com/realms/verifyidx/protocol/openid-connect/certs",
@@ -97,23 +98,29 @@ export async function verifyRoutes(fastify: FastifyInstance) {
       if (!tenant) {
         return reply.status(404).send({ valid: false, error: `Tenant ${tenantIdentifier} not found` });
       }
+const apiKeyEntries = await prisma.apiKey.findMany({
+  where: { tenantId: tenant.id }
+});
 
-      const apiKeyEntry = await prisma.apiKey.findFirst({
-        where: {
-          key: apiKey,
-          tenantId: tenant.id,
-        }
-      });
+if (!apiKeyEntries || apiKeyEntries.length === 0) {
+  logger.warn(`No API keys found for tenant ${tenantIdentifier}`);
+  return reply.status(401).send({ valid: false, error: "API key not found" });
+}
 
-      if (!apiKeyEntry) {
-        logger.warn(`API key not found for tenant ${tenantIdentifier}`);
-        return reply.status(401).send({ valid: false, error: "API key not found" });
-      }
+// Try to find a matching API key
+const matchingKey = apiKeyEntries.find(entry =>
+  verifyApiKeyPBKDF2(apiKey, entry.hashedKey, entry.salt)
+);
 
-      if (apiKeyEntry.status !== "ACTIVE") {
-        logger.warn(`API key ${apiKey} is not active`);
-        return reply.status(401).send({ valid: false, error: "API key not active" });
-      }
+if (!matchingKey) {
+  logger.warn(`Invalid API key for tenant ${tenantIdentifier}`);
+  return reply.status(401).send({ valid: false, error: "Invalid API key" });
+}
+
+if (matchingKey.status !== "ACTIVE") {
+  logger.warn(`API key for tenant ${tenantIdentifier} is ${matchingKey.status}`);
+  return reply.status(401).send({ valid: false, error: "API key not active" });
+}
 
       return reply.status(200).send({ valid: true });
     } catch (err: any) {

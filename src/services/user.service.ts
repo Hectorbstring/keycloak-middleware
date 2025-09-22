@@ -69,7 +69,12 @@ export async function createUserWithToken(firstName: string, lastName: string, s
     { expiresIn: "1h" }
   );
 
-  return { user, token };
+
+return {
+  user: { firstName, lastName, sex, email, isVerified: false, role },
+  token
+};
+
 }
 
 export async function loginUser(email: string, password: string) {
@@ -129,7 +134,7 @@ export async function createTenantUserWithToken(
 
   // Cria localmente
   const tenantUser = await prisma.user.create({
-    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId: existsTenant.id },
+    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId: existsTenant.tenantId },
   });
 
   //  Integração com Keycloak
@@ -165,13 +170,18 @@ export async function createTenantUserWithToken(
   });
 
   // Gera token local
-  const token = jwt.sign(
-    { sub: tenantUser.id, email: tenantUser.email, role: tenantUser.role, tenantId },
-    JWT_SECRET,
-    { expiresIn: "1h" }
-  );
+  // const token = jwt.sign(
+  //   { sub: tenantUser.id, email: tenantUser.email, role: tenantUser.role, tenantId },
+  //   JWT_SECRET,
+  //   { expiresIn: "1h" }
+  // );
 
-  return { tenantUser, token };
+
+
+return {
+  user: { firstName, lastName, sex, email, isVerified: false, role, tenantId },
+};
+
 }
 
 export async function deleteTenantUser(email: string) {

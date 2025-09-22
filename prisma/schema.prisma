@@ -50,7 +50,7 @@ model User {
 
 model ApiKey {
   id        String   @id @map("_id") @default(auto()) @db.ObjectId
-  key       String   @unique
+  key       String?   @unique
   apiKeyId  String?  @unique @map("apikeyId")  // Add @map if needed for DB compatibility
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
   tenantId  String
