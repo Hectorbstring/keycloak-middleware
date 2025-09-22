@@ -6,7 +6,7 @@ services:
     ports:
       - "3355:3355"
     environment:
-      - DATABASE_URL=mongodb://blu3str!ng:blu3str!ng@mongo:27017/tenant_db?authSource=admin&retryWrites=false&w=1&appName=keycloak-middleware&replicaSet=rs0
+      - DATABASE_URL=mongo://blu3str!ng:blu3str!ng@verify-idx-mongo:27017/tenant_db?authSource=admin&retryWrites=false&w=1&appName=keycloak-middleware
       - JWT_SECRET=4f8d3a5c1e924b7d2a6f903d1b2e4c7f8a9b0c3d4e5f6a7b8c9d0e1f2a3b4c5d
       - KEYCLOAK_URI=http://keycloak:8080
       - KEYCLOAK_MASTER_REALM=master
