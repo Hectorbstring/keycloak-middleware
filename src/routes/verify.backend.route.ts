@@ -74,7 +74,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
       }
 
       const user = await prisma.user.findUnique({
-        where: { email, tenantId: tenant.id },
+        where: { email, tenantId:tenant.tenantId },
       });
 
       if (!user) {
