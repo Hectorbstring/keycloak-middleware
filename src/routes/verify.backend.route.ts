@@ -17,6 +17,52 @@ function getKey(header: any, callback: any) {
   });
 }
 
+// Helper to mask secrets: keep start and end characters, mask the middle
+// Mask a secret string, keeping the first `start` and last `end` characters visible
+export function maskSecret(value: string, start = 4, end = 4): string {
+  if (typeof value !== "string") return value;
+  if (value.length <= start + end) {
+    return value.slice(0, 1) + "..." + value.slice(-1);
+  }
+  return value.slice(0, start) + "..." + value.slice(-end);
+}
+
+type MaskableObject = Record<string, unknown>;
+
+/**
+ * Mask sensitive string fields inside a shallow object
+ */
+export function maskSensitiveInObject<
+  T extends MaskableObject
+>(
+  obj: T,
+  keys: string[] = [
+    "apiKey",
+    "token",
+    "tenantId",
+    "tenantid",
+    "tenantIdentifier",
+    "email",
+    "clientSecret",
+    "clientSecretHash",
+    "hashedKey",
+    "salt",
+  ]
+): T {
+  if (!obj || typeof obj !== "object") return obj;
+
+  // cast para permitir escrita nos campos
+  const result: Record<string, unknown> = { ...obj };
+
+  for (const k of keys) {
+    if (k in result && typeof result[k] === "string") {
+      result[k] = maskSecret(result[k] as string);
+    }
+  }
+
+  return result as T;
+}
+
 
 export async function verifyRoutes(fastify: FastifyInstance) {
   fastify.post("/verify/auth", async (request, reply) => {
@@ -24,11 +70,14 @@ export async function verifyRoutes(fastify: FastifyInstance) {
   const apiKey = request.headers["apikey"];
   const tenantIdentifier = request.headers["tenantid"];
 
+  // Log presence and masked values for sensitive headers
   logger.info({
     msg: "Incoming /verify/auth request",
     hasAuthHeader: !!authHeader,
     hasApiKey: !!apiKey,
-    hasTenantId: !!tenantIdentifier
+    hasTenantId: !!tenantIdentifier,
+    apiKey: apiKey ? maskSecret(apiKey) : undefined,
+    tenantId: tenantIdentifier ? maskSecret(tenantIdentifier) : undefined
   });
 
   // Case 1: JWT
@@ -61,13 +110,16 @@ export async function verifyRoutes(fastify: FastifyInstance) {
 
       const { email, tenantId } = decoded;
 
+      // Masked debug for decoded JWT
+      logger.debug({ msg: 'Decoded JWT', email: email ? maskSecret(email, 2, 2) : undefined, tenantId: tenantId ? maskSecret(tenantId) : undefined });
+
       if (!email || !tenantId) {
         logger.warn("JWT payload invalid or missing required fields");
         return reply.status(401).send({ valid: false, error: "Invalid JWT payload" });
       }
 
       const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
-      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant });
+      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant, tenantId: tenant ? maskSecret(tenant.tenantId) : undefined });
 
       if (!tenant) {
         return reply.status(404).send({ valid: false, error: `Tenant ${tenantId} not found` });
@@ -78,7 +130,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
       });
 
       if (!user) {
-        logger.warn(`User ${email} not found for tenant ${tenantId}`);
+        logger.warn(`User ${maskSecret(email, 2, 2)} not found for tenant ${maskSecret(tenantId)}`);
         return reply.status(401).send({ valid: false, error: "User not found" });
       }
 
@@ -92,7 +144,7 @@ export async function verifyRoutes(fastify: FastifyInstance) {
   if (apiKey && tenantIdentifier) {
     try {
       const tenant = await prisma.tenant.findFirst({ where: { tenantId: tenantIdentifier } });
-      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant });
+      logger.info({ msg: "Tenant lookup result", tenantFound: !!tenant, tenantId: tenant ? maskSecret(tenant.tenantId) : undefined });
 
       if (!tenant) {
         return reply.status(404).send({ valid: false, error: `Tenant ${tenantIdentifier} not found` });
@@ -102,7 +154,7 @@ const apiKeyEntries = await prisma.apiKey.findMany({
 });
 
 if (!apiKeyEntries || apiKeyEntries.length === 0) {
-  logger.warn(`No API keys found for tenant ${tenantIdentifier}`);
+  logger.warn(`No API keys found for tenant ${maskSecret(tenantIdentifier)}`);
   return reply.status(401).send({ valid: false, error: "API key not found" });
 }
 
@@ -112,12 +164,12 @@ const matchingKey = apiKeyEntries.find(entry =>
 );
 
 if (!matchingKey) {
-  logger.warn(`Invalid API key for tenant ${tenantIdentifier}`);
+  logger.warn(`Invalid API key for tenant ${maskSecret(tenantIdentifier)}`);
   return reply.status(401).send({ valid: false, error: "Invalid API key" });
 }
 
 if (matchingKey.status !== "ACTIVE") {
-  logger.warn(`API key for tenant ${tenantIdentifier} is ${matchingKey.status}`);
+  logger.warn(`API key for tenant ${maskSecret(tenantIdentifier)} is ${matchingKey.status}`);
   return reply.status(401).send({ valid: false, error: "API key not active" });
 }
 
@@ -136,8 +188,8 @@ if (matchingKey.status !== "ACTIVE") {
 fastify.post("/verify/tenantProducts", async (request, reply) => {
   const { tenantId, required_products } = request.body;
   
-  // Start debug log
-  request.log.debug({ tenantId, required_products }, 'Verification started');
+  // Start debug log (mask sensitive body fields)
+  request.log.debug({ tenantId: tenantId ? maskSecret(tenantId) : undefined, required_products }, 'Verification started');
 
   try {
     // 1. Validate input more thoroughly
@@ -163,12 +215,12 @@ fastify.post("/verify/tenantProducts", async (request, reply) => {
     }
 
     if (!tenant) {
-      request.log.warn(`Tenant ${tenantId} not found`);
+      request.log.warn(`Tenant ${maskSecret(tenantId)} not found`);
       return reply.status(404).send({
         status: 'error',
         code: 'TENANT_NOT_FOUND',
         message: 'The specified tenant does not exist',
-        tenantId
+        tenantId: maskSecret(tenantId)
       });
     }
 
@@ -228,11 +280,11 @@ fastify.post("/verify/tenantProducts", async (request, reply) => {
     });
 
   } catch (error) {
-    // Enhanced error logging
+    // Enhanced error logging (mask body before logging)
     request.log.error({
       error: error.message,
       stack: error.stack,
-      body: request.body,
+      body: maskSensitiveInObject(request.body),
       params: request.params
     }, 'Verification failed');
 
@@ -293,7 +345,8 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
   );
 });
 
-        console.log(decoded);
+        // Use masked debug instead of console.log
+        logger.debug({ msg: 'Decoded JWT (verify)', decoded: maskSensitiveInObject(decoded, ['email','tenantId']) });
         const { email, tenantId } = decoded;
 
         if (!email || !tenantId) {
@@ -303,13 +356,10 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
     const tenant = await prisma.tenant.findFirst({
       where: { tenantId }
     });
-    console.log('Tenant lookup result:', tenant);
+    logger.debug('Tenant lookup result', { tenant: tenant ? { id: maskSecret(tenant.id), tenantId: maskSecret(tenant.tenantId) } : null });
       if (!tenant) {
       throw new Error(`Tenant ${tenantId} not found`);
     }
-    // if (!tenant.clientSecretHash) {
-    //   throw new Error('Tenant client secret is missing');
-    // }
 
         const user = await prisma.user.findUnique({
           where: {
@@ -337,13 +387,10 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
     const tenant = await prisma.tenant.findFirst({
       where: { tenantId: tenantIdentifier }
     });
-    console.log('Tenant lookup result:', tenant);
+    logger.debug('Tenant lookup result', { tenant: tenant ? { id: maskSecret(tenant.id), tenantId: maskSecret(tenant.tenantId) } : null });
       if (!tenant) {
       throw new Error(`Tenant ${tenantIdentifier} not found`);
     }
-    // if (!tenant.clientSecretHash) {
-    //   throw new Error('Tenant client secret is missing');
-    // }
       try {
         const apiKeyEntry = await prisma.apiKey.findFirst({
           where: {
@@ -354,12 +401,13 @@ export async function verify(request: FastifyRequest, reply: FastifyReply){
         });
 
         if (!apiKeyEntry) {
+          logger.warn(`No apikey entry for tenant ${maskSecret(tenantIdentifier)}`);
           return reply.status(401).send({ valid: false, error: "No apikey entry" });
         }
 
         return { valid: true };
       } catch (err) {
-        console.error("API Key check failed:", err);
+        logger.error({ msg: "API Key check failed", error: err.message });
         return reply.status(500).send({ valid: false, error: "Internal error during API Key validation" });
       }
     }

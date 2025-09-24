@@ -69,6 +69,7 @@ export async function getCredential(
         }
     });
 }
+
 export async function createCredential(
     tenantId: string,
     productId: string,
