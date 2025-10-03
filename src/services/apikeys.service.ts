@@ -3,7 +3,6 @@ import {
   hashApiKeyPBKDF2,
   verifyApiKeyPBKDF2,
 } from "../utils/apiKey.utils.js";
-import "../database/index";
 import prisma from "../database/index.js";
 import dotenv from "dotenv";
 import { v4 as uuidv4 } from "uuid";
@@ -13,13 +12,12 @@ import { maskSensitiveInObject } from "../routes/verify.backend.route.js";
 
 dotenv.config();
 
-
 async function generateApiKeyForTenant(tenantId: string, name: string) {
   try {
     logger.info(`Starting API key generation for tenant: ${tenantId}`);
 
-    // 1. Verify tenant exists
-    const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+    // 1. Verify tenant exists (use id if that’s your PK)
+    const tenant = await prisma.tenant.findUnique({ where: {  tenantId } });
     logger.info(`Tenant lookup result: ${tenant ? tenant.id : "not found"}`);
 
     if (!tenant) {
@@ -31,7 +29,7 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     logger.info(`Environment: ${env}`);
 
     const apikey = generateApiKey({
-      environment: env,
+      environment: env!,
       clientSecret: tenant.clientSecretHash,
       byteLength: 48,
     });
@@ -42,7 +40,7 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     const apiKeyId = uuidv4();
     logger.info("Key components prepared");
 
-    // 3. Create in database
+    // 3. Save in DB
     const result = await prisma.apiKey.create({
       data: {
         apiKeyId,
@@ -59,7 +57,7 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
     );
 
     return {
-      key: apikey, // 🔑 Só aqui devolvemos a key visível 1x
+      key: apikey, // return full key only once
       name: result.name,
       apiKeyId,
       createdAt: result.createdAt,
@@ -79,7 +77,7 @@ async function generateApiKeyForTenant(tenantId: string, name: string) {
 }
 
 async function revokeApiKey(tenantId: string, apiKeyId: string): Promise<boolean> {
-  const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+  const tenant = await prisma.tenant.findUnique({ where: { tenantId } });
   logger.info(`Tenant lookup result: ${tenant ? tenant.id : "not found"}`);
 
   if (!tenant) throw new Error(`Tenant ${tenantId} not found`);
@@ -101,7 +99,7 @@ async function revokeApiKey(tenantId: string, apiKeyId: string): Promise<boolean
 }
 
 export async function listApiKeys(tenantId: string) {
-  const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+  const tenant = await prisma.tenant.findUnique({ where: {  tenantId } });
   logger.info(`Tenant lookup result: ${tenant ? tenant.id : "not found"}`);
 
   if (!tenant) throw new Error(`Tenant ${tenantId} not found`);
@@ -120,7 +118,7 @@ export async function listApiKeys(tenantId: string) {
 }
 
 export async function checkApiKey(tenantId: string, apiKeyId: string) {
-  const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+  const tenant = await prisma.tenant.findUnique({ where: { tenantId } });
   logger.info(`Tenant lookup result: ${tenant ? tenant.id : "not found"}`);
 
   if (!tenant) throw new Error(`Tenant ${tenantId} not found`);
@@ -131,7 +129,7 @@ export async function checkApiKey(tenantId: string, apiKeyId: string) {
 }
 
 async function verifyApiKey(tenantId: string, apiKey: string): Promise<boolean> {
-  const tenant = await prisma.tenant.findFirst({ where: { tenantId } });
+  const tenant = await prisma.tenant.findUnique({ where: { tenantId } });
   logger.info(`Tenant lookup result: ${tenant ? tenant.id : "not found"}`);
 
   if (!tenant) throw new Error(`Tenant ${tenantId} not found`);

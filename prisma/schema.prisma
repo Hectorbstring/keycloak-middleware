@@ -3,115 +3,136 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "sqlserver"
   url      = env("DATABASE_URL")
 }
 
 model Tenant {
-  id          String   @id @map("_id") @default(auto()) @db.ObjectId
-  tenantId    String  @unique 
-  clientId                 String 
-  clientSecretHash         String 
-  country                  String 
-  thirdPartyReference      String?
-  taxID                    String? 
-  email                    String 
-  shortName                String
-  domain                  String?
-  contact                 String?
-  nuit                    String?
-  legalName                String
-  createdBy                String
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
-  users              User[]     
-  accountManager     User?      @relation("AccountManagerRelation", fields: [accountManagerId], references: [id])
-  accountManagerId   String?
-  technicalManager   User?      @relation("TechnicalManagerRelation", fields: [technicalManagerId], references: [id])
-  technicalManagerId String?
-  apiKeys            ApiKey[]
-  tenantProducts     TenantProduct[]
-  tenantProductCredential   TenantProductCredential[]
+  id                       Int       @id @default(autoincrement())
+  tenantId                 String    @unique @db.VarChar(255)
+  clientId                 String    @db.VarChar(255)
+  clientSecretHash         String    @db.VarChar(500)
+  country                  String    @db.VarChar(100)
+  thirdPartyReference      String?   @db.VarChar(255)
+  taxID                    String?   @db.VarChar(100)
+  email                    String    @db.VarChar(255)
+  shortName                String    @db.VarChar(255)
+  domain                   String?   @db.VarChar(255)
+  contact                  String?   @db.VarChar(255)
+  nuit                     String?   @db.VarChar(100)
+  legalName                String    @db.VarChar(500)
+  createdBy                String    @db.VarChar(255)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  accountManagerId         Int?
+  technicalManagerId       Int?
+  users                    User[]
+  accountManager           User?     @relation("AccountManagerRelation", fields: [accountManagerId], references: [id], onDelete: NoAction)  
+  // technicalManager         User?     @relation("TechnicalManagerRelation", fields: [technicalManagerId], references: [id], onDelete:NoAction)
+  apiKeys                  ApiKey[]
+  tenantProducts           TenantProduct[]
+  tenantProductCredential  TenantProductCredential[]
+
+  @@index([tenantId])
+  @@index([accountManagerId])
+  @@index([technicalManagerId])
 }
+
 model User {
-  id          String   @id @map("_id") @default(auto()) @db.ObjectId
-  firstName          String
-  lastName           String
-  email              String    @unique
-  password           String
-  sex                String
-  role               UserRole
+  id                 Int       @id @default(autoincrement())
+  firstName          String    @db.VarChar(255)
+  lastName           String    @db.VarChar(255)
+  email              String    @unique @db.VarChar(255)
+  password           String    @db.VarChar(500)
+  sex                String    @db.VarChar(50)
+  role               String    @db.VarChar(50) // ADMIN, MANAGER, TECH, USER
   isVerified         Boolean   @default(false)
-  tenant             Tenant?   @relation(fields: [tenantId], references: [id],  onDelete: NoAction, onUpdate: NoAction)
-  tenantId           String?
+  tenantId           Int?
+
+  tenant             Tenant?   @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   managedTenants     Tenant[]  @relation("AccountManagerRelation")
-  techManagedTenants Tenant[]  @relation("TechnicalManagerRelation")
+  // techManagedTenants Tenant[]  @relation("TechnicalManagerRelation")
+
+  @@index([tenantId])
+  @@index([email])
 }
 
 model ApiKey {
-  id        String   @id @map("_id") @default(auto()) @db.ObjectId
-  key       String?   @unique
-  apiKeyId  String?  @unique @map("apikeyId")  // Add @map if needed for DB compatibility
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  tenantId  String
-  createdAt DateTime @default(now())
+  id        Int       @id @default(autoincrement())
+  key       String?   @unique @db.VarChar(500)
+  apiKeyId  String?   @unique @db.VarChar(255)
+  tenantId  Int
+  createdAt DateTime  @default(now())
   revokedAt DateTime?
-  isActive  Boolean  @default(true)  // Consider using this instead of status
-  name      String
-  hashedKey String
-  salt      String
-  status    String   @default("ACTIVE")  // Add default if appropriate
-  
-  @@index([tenantId])  // Add index for better query performance
+  isActive  Boolean   @default(true)
+  name      String    @db.VarChar(255)
+  hashedKey String    @db.VarChar(500)
+  salt      String    @db.VarChar(255)
+  status    String    @default("ACTIVE") @db.VarChar(50)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([apiKeyId])
 }
 
 model Product {
-  id          String   @id @map("_id") @default(auto()) @db.ObjectId
-  productId   String   @unique @default(uuid())
-  name      String     @unique
-  label     String      @unique
-  createdAt DateTime @default(now())
-  tenantProducts     TenantProduct[]
-  productFeature  ProductFeature[]
-  tenantProductCredential   TenantProductCredential[]
+  id                      Int       @id @default(autoincrement())
+  productId               String    @unique @default(uuid()) @db.VarChar(255)
+  name                    String    @unique @db.VarChar(255)
+  label                   String    @unique @db.VarChar(255)
+  createdAt               DateTime  @default(now())
+
+  tenantProducts          TenantProduct[]
+  productFeature          ProductFeature[]
+  tenantProductCredential TenantProductCredential[]
+
+  @@index([productId])
 }
 
 model TenantProduct {
- id          String   @id @map("_id") @default(auto()) @db.ObjectId
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  tenantId  String
-  product   Product  @relation(fields: [productId], references: [id])
-  productId String
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  productId Int
   enabled   Boolean  @default(true)
-}
 
-enum UserRole {
-  ADMIN
-  MANAGER
-  TECH
-  USER
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, productId])
+  @@index([tenantId])
+  @@index([productId])
 }
 
 model TenantProductCredential {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  tenant       Tenant   @relation(fields: [tenantId], references: [id])
-  tenantId     String   
-  product      Product  @relation(fields: [productId], references: [id])
-  productId    String   @db.ObjectId
-  keyType      String   // "API_KEY", "SECRET", etc.
-  keyValue     String   // (encrypted in app layer)
-  description  String?
-  validFrom    DateTime?
-  validTo      DateTime?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  productId   Int
+  keyType     String    @db.VarChar(100)
+  keyValue    String    @db.VarChar(1000)
+  description String?   @db.VarChar(500)
+  validFrom   DateTime?
+  validTo     DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([productId])
+  @@index([keyType])
 }
 
 model ProductFeature {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  code      String
-  name      String
-  product   Product   @relation(fields: [productId], references: [id])
-  productId String    @db.ObjectId
+  id        Int     @id @default(autoincrement())
+  code      String  @db.VarChar(100)
+  name      String  @db.VarChar(255)
+  productId Int
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([code])
 }

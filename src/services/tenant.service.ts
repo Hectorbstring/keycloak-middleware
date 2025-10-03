@@ -18,12 +18,12 @@ export async function createTenant(data: {
   thirdPartyReference: string;
   required_products: string[];
 }) {
-  const tenantId = uuidv4();
+  const tenantBusinessId = uuidv4(); // business-facing ID
   const clientId = uuidv4();
-  const combinedReference = `${tenantId}_${data.thirdPartyReference}`;
+  const combinedReference = `${tenantBusinessId}_${data.thirdPartyReference}`;
 
   try {
-    // Verify if tenant with same unique fields already exists
+    // 1. Check uniqueness
     const existingTenant = await prisma.tenant.findFirst({
       where: {
         OR: [
@@ -38,19 +38,19 @@ export async function createTenant(data: {
       throw new Error('Tenant with similar unique attributes already exists');
     }
 
-    // Create Keycloak client first (external service)
+    // 2. Create Keycloak client first
     const client = await createKeycloakClient({
       realm: process.env.KEYCLOAK_MASTER_REALM!,
       clientId,
       clientSecret: data.clientSecretHash,
       name: data.legalName,
-      tenantId,
+      tenantId: tenantBusinessId,
     });
 
-    // Create tenant in database
+    // 3. Save tenant in DB (PK id is Int, business ID is tenantId string)
     const saveTenant = await prisma.tenant.create({
       data: {
-        tenantId,  // Explicitly include tenantId
+        tenantId: tenantBusinessId,
         shortName: data.shortName,
         legalName: data.legalName,
         domain: data.domain,
@@ -64,81 +64,71 @@ export async function createTenant(data: {
         thirdPartyReference: combinedReference,
       },
     });
+
+    // 4. Handle required products
     const required_products = data.required_products;
 
-try {
-  // 1. Validate input
-  if (!Array.isArray(required_products) || required_products.length === 0) {
-    throw new Error('required_products must be a non-empty array');
-  }
+    try {
+      if (!Array.isArray(required_products) || required_products.length === 0) {
+        throw new Error('required_products must be a non-empty array');
+      }
 
-  // 2. Get product IDs - ensure we only get products with valid IDs
-  const products = await prisma.product.findMany({
-    where: {
-      name: { in: required_products },
-    },
-    select: {
-      id: true,
-      name: true
+      // Get products by *name* (business field)
+      const products = await prisma.product.findMany({
+        where: { name: { in: required_products } },
+        select: { id: true, name: true }
+      });
+
+      // Check missing ones
+      const foundNames = new Set(products.map(p => p.name));
+      const missingProducts = required_products.filter(name => !foundNames.has(name));
+
+      if (missingProducts.length > 0) {
+        throw new Error(`Products not found: ${missingProducts.join(', ')}`);
+      }
+
+      // Transaction: clear then insert new relationships
+      await prisma.$transaction([
+        prisma.tenantProduct.deleteMany({
+          where: { tenantId: saveTenant.id }, // Int FK
+        }),
+        ...products.map(product =>
+          prisma.tenantProduct.create({
+            data: {
+              tenantId: saveTenant.id,   // Int FK
+              productId: product.id,     // Int FK
+              enabled: true,
+            },
+          })
+        )
+      ]);
+    } catch (error) {
+      console.error('Error in createTenantProducts:', {
+        error: error instanceof Error ? error.message : String(error),
+        tenantId: tenantBusinessId,
+        required_products
+      });
+      throw error;
     }
-  });
 
-  // 3. Verify all products were found
-  const foundNames = new Set(products.map(p => p.name));
-  const missingProducts = required_products.filter(name => !foundNames.has(name));
+    return { saveTenant };
 
-  if (missingProducts.length > 0) {
-    throw new Error(`Products not found: ${missingProducts.join(', ')}`);
-  }
-
-  // 4. Create relationships in transaction
-  await prisma.$transaction([
-    // First clear any existing relationships for this tenant
-    prisma.tenantProduct.deleteMany({
-      where: { tenantId }
-    }),
-    // Then create all new relationships
-    ...products.map(product =>
-      prisma.tenantProduct.create({
-        data: {
-          tenantId: saveTenant.id,
-          productId: product.id, // This will be ObjectId in MongoDB
-          enabled: true
-        }
-      })
-    )
-  ]);
-
-} catch (error) {
-  console.error('Error in createTenantProducts:', {
-    error: error.message,
-    stack: error.stack,
-    tenantId,
-    required_products
-  });
-  throw error;
-}
-    return { saveTenant};
-    
   } catch (error) {
-    // Handle specific Prisma errors
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {
         const constraint = error.meta?.target;
         throw new Error(`Unique constraint violation on ${constraint}`);
       }
     }
-    
-    // Rethrow other errors
+
     throw new Error(`Failed to create tenant: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
-
-export async function retrieveTenant(tenantId: string) {
+export async function retrieveTenant(tenantBusinessId: string) {
   const t = await prisma.tenant.findFirst({
-    where: { tenantId }
-    // include: { apiKeys: { select: { status: true, createdAt: true, revokedAt: true } } }
+    where: { tenantId: tenantBusinessId }, // business ID
   });
+
   if (!t) throw new Error("Tenant not found");
   return t;
 }

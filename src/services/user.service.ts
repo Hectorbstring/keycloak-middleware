@@ -119,70 +119,63 @@ export async function loginUser(email: string, password: string) {
 }
 
 export async function createTenantUserWithToken(
-  firstName: string,
-  lastName: string,
-  sex: string,
+  tenantBusinessId: string,
   email: string,
   password: string,
-  role: UserRole,
-  tenantId: string
+  role: string,
+  firstName: string,
+  lastName: string,
+  sex: string
 ) {
-  const exists = await prisma.user.findUnique({ where: { email } });
-  if (exists) throw new Error("TenantUser already exists");
-  const existsTenant = await prisma.tenant.findFirst({ where: { tenantId } });
-  if(!existsTenant) throw new Error("Tenant doesnt Exist");
+  // Find tenant by its business ID (string field tenantId)
+  const existsTenant = await prisma.tenant.findFirst({
+    where: { tenantId: tenantBusinessId },
+  });
+  if (!existsTenant) {
+    throw new Error("Tenant doesn't exist");
+  }
+
+  // Hash password
   const hash = await bcrypt.hash(password, 10);
 
-  // Cria localmente
+  // Create new user, linking to Tenant.id (Int PK)
   const tenantUser = await prisma.user.create({
-    data: { firstName, lastName, sex, email, password: hash, isVerified: false, role, tenantId: existsTenant.tenantId },
-  });
-
-  //  Integração com Keycloak
-  const kc = new KeycloakAdminClient({
-    baseUrl: KEYCLOAK_URI,
-    realmName: "master",
-  });
-
-  await kc.auth({
-    username: KEYCLOAK_ADMIN_USERNAME,
-    password: KEYCLOAK_ADMIN_PASSWORD,
-    grantType: "password",
-    clientId: KEYCLOAK_ADMIN_CLIENTID,
-  });
-
-  // Cria usuário no Keycloak
-  await kc.users.create({
-    realm: KEYCLOAK_REALM,
-    email,
-    username: email,
-    enabled: true,
-    credentials: [
-      {
-        type: "password",
-        value: password,
-        temporary: false,
-      },
-    ],
-    attributes: {
-      role: [role],
-      tenantId: [tenantId],
+    data: {
+      firstName,
+      lastName,
+      sex,
+      email,
+      password: hash,
+      isVerified: false,
+      role,
+      tenantId: existsTenant.id, // Int FK
     },
   });
 
-  // Gera token local
-  // const token = jwt.sign(
-  //   { sub: tenantUser.id, email: tenantUser.email, role: tenantUser.role, tenantId },
-  //   JWT_SECRET,
-  //   { expiresIn: "1h" }
-  // );
+  // Sign JWT (sub must be string)
+  const token = jwt.sign(
+    {
+      sub: tenantUser.id.toString(),
+      email: tenantUser.email,
+      role: tenantUser.role,
+    },
+    process.env.JWT_SECRET as string,
+    { expiresIn: "1h" }
+  );
 
-
-
-return {
-  user: { firstName, lastName, sex, email, isVerified: false, role, tenantId },
-};
-
+  // Return safe payload
+  return {
+    user: {
+      firstName,
+      lastName,
+      sex,
+      email,
+      isVerified: tenantUser.isVerified,
+      role: tenantUser.role,
+      tenantId: existsTenant.tenantId, // Return business ID (string)
+    },
+    token,
+  };
 }
 
 export async function deleteTenantUser(email: string) {
@@ -274,38 +267,32 @@ export async function updateTenantUser(
 
   return updatedUser;
 }
+export async function listUsers(tenantBusinessId: string) {
+  // Find tenant by business ID (string field tenantId)
+  const tenant = await prisma.tenant.findFirst({
+    where: { tenantId: tenantBusinessId },
+  });
 
-export async function listUsers(tenantId: string) {
-  // 1. Verify tenant exists
-    const tenant = await prisma.tenant.findFirst({
-      where: { tenantId }
-    });
-    console.log('Tenant lookup result:', tenant);
-      if (!tenant) {
-      throw new Error(`Tenant ${tenantId} not found`);
-    }
-    if (!tenant.clientSecretHash) {
-      throw new Error('Tenant client secret is missing');
-    }
-  try {
+  if (!tenant) {
+    throw new Error("Tenant not found");
+  }
 
-    return await prisma.user.findMany({
-      where: { tenantId: tenant.id },
-    });
-  } catch (error) {
-    console.error(`Error fetching users for tenant ${tenantId}:`, error);
-    throw new Error("Failed to list users for tenant");
+  if (!tenant.clientSecretHash) {
+    throw new Error("Tenant client secret is missing");
   }
-}
-export async function getUser(email: string){
-  try{
-    return await prisma.user.findUnique({
-        where: {email},
-    });
-  }
-  catch(error){
-    throw new Error("Failed to get user");
-  }
+
+  // List users for this tenant (using Int FK tenant.id)
+  return await prisma.user.findMany({
+    where: { tenantId: tenant.id },
+    select: {
+      firstName: true,
+      lastName: true,
+      sex: true,
+      email: true,
+      isVerified: true,
+      role: true,
+    },
+  });
 }
 
 
